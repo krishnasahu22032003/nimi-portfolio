@@ -8,18 +8,23 @@
  *   nothing starts until the section is near the screen.
  * · Orthographic camera measured in artboard pixels → every box lands exactly where it is on Canva.
  * · Arrival: stick puppets show the BUNCH pose for CHAR_HOLD_MS, then glide (staggered) to the OPEN pose.
- * · DRAGON 1 (big, blue/yellow/red/green) is a real SCISSOR (lazy-tongs) mechanism. It is visible from the
- *   first frame in its FOLDED pose and opens into the Canva pose; the motion starts 2 s before the puppets
- *   reach their final position. All 6 bars and all 8 rivets are driven by ONE solved linkage
- *   (data/dragonMechanism.ts), so nothing can drift apart.
- * · DRAGON 2 (small, pink/orange/grey) is stationary, visible from the first frame.
+ * · DRAGON 1 (big) is a real SCISSOR (lazy-tongs) mechanism, visible folded from the first frame; it opens
+ *   during the 2 s before the puppets reach their final position (data/dragonMechanism.ts).
+ * · DRAGON 2 (small) is stationary, visible from the first frame.
+ * · SNAKE is the real snake.glb: 10 flat pieces joined by 9 rivets, hanging from 2 wooden sticks.
+ *   It sits in the Canva pose from the first frame and starts to slither with the stick puppets, then loops.
+ * · ROOSTER (new) is the real hen.glb: a FOUR-BAR LINKAGE. The body plate is the fixed frame, two equal links
+ *   swing the head plate, and because the rivets are further apart at the bottom than at the top the head TIPS
+ *   up and down — exactly the movement in the reference video. Visible in the Canva pose from the first frame,
+ *   starts to nod just after the snake, then loops forever (seamless).
  * · prefers-reduced-motion: no animation, final poses are shown straight away.
  *
  * Needs:  three · data/puppetCharacters.ts · data/dragonMechanism.ts
  * Files:  public/projects/puppet-theatre/characters/
- *           stick-puppets-bunch.glb, dragon.glb, tex-*.jpg
+ *           stick-puppets-bunch.glb, dragon.glb, snake.glb, hen.glb, tex-*.jpg
  *           dragon-materials/dragon1-{blue,yellow,red,green}.jpg
  *           dragon-materials/dragon2-{pink,orange,light}.jpg
+ *           snake-materials/snake-{1-red,2-yellow,3-green,4-teal,5-navy,6-lightblue,7-pink,8-blue,9-white}.jpg
  */
 
 import { useEffect, useRef } from "react";
@@ -31,7 +36,9 @@ import {
   CHAR_HOLD_MS,
   CHAR_MOVE_MS,
   CHAR_PARTS,
+  CHAR_ROOSTER,
   CHAR_SHADOW,
+  CHAR_SNAKE,
   CHAR_STAGGER_MS,
   CHAR_STICKS_BOX,
   CHAR_TEXT,
@@ -57,8 +64,7 @@ const DRAGON_ARRIVAL_MS = 2000; // the scissor opens during the 2 s BEFORE the p
 const DRAGON_TEX_SPAN = 150; //   GLB units covered by one picture: smaller = bigger speckles
 
 const DM = "/projects/puppet-theatre/characters/dragon-materials/";
-/* Order = DRAGON_BAR_ORDER: Body1 head+neck · .001 centre · .002 · .003 · .004 tail · .005 end bar.
-   Dragon 1 follows the Canva render:  blue head/neck, yellow centre, red, green (top-right), green tail, blue end bar. */
+/* Order = DRAGON_BAR_ORDER: Body1 head+neck · .001 centre · .002 · .003 · .004 tail · .005 end bar. */
 const DRAGON1_TEXTURES = [
   DM + "dragon1-blue.jpg",
   DM + "dragon1-yellow.jpg",
@@ -67,7 +73,6 @@ const DRAGON1_TEXTURES = [
   DM + "dragon1-green.jpg",
   DM + "dragon1-blue.jpg",
 ];
-/* Dragon 2 follows the designer's new reference: pink head + pink upper bars, grey centre bar, orange tail + orange lower bars. */
 const DRAGON2_TEXTURES = [
   DM + "dragon2-pink.jpg", //   Body1      head + neck
   DM + "dragon2-light.jpg", //  Body1.001  centre bar
@@ -84,6 +89,8 @@ const NARROW_BELOW = 700;
 const NARROW_W = 720;
 const NARROW_ROW_H = 1040;
 const NARROW_PAD = 24;
+const NARROW_SNAKE_H = 440; //   extra height under the dragons for the snake (phones only)
+const NARROW_ROOSTER_H = 430; // extra height under the snake for the rooster (phones only)
 
 /* lighting */
 const LIGHT_HEMI = 2.2;
@@ -221,12 +228,20 @@ export default function ProjectCharacters() {
             ...CHAR_PARTS.map((p) => p.tex).filter((u): u is string => !!u),
             ...DRAGON1_TEXTURES,
             ...DRAGON2_TEXTURES,
+            ...CHAR_SNAKE.textures,
+            ...(CHAR_ROOSTER.texture ? [CHAR_ROOSTER.texture] : []),
           ])
         );
 
-        const [gltf, dragonGltf] = await Promise.all([
+        const [gltf, dragonGltf, snakeGltf, henGltf] = await Promise.all([
           loader.loadAsync(CHAR_BUNCH_URL),
           loader.loadAsync(DRAGON_GLB_URL),
+          loader.loadAsync(CHAR_SNAKE.url),
+          /* the rooster is optional: if hen.glb is missing the rest of the page still works */
+          loader.loadAsync(CHAR_ROOSTER.url).catch((err: unknown) => {
+            console.error("[ProjectCharacters] rooster model missing:", CHAR_ROOSTER.url, err);
+            return null;
+          }),
           Promise.all(urls.map(getTex)),
         ] as const);
 
@@ -326,9 +341,6 @@ export default function ProjectCharacters() {
           baseHeight: number;
         };
 
-        /* The dragon is a flat paper/CAD model: its plane is X/Z and Y is the paper thickness.
-           The picture is projected on that plane at a constant physical size, in the bar's own space,
-           so the paper pattern travels with the bar while the scissor moves. */
         const planarUv = (geometry: ThreeNS.BufferGeometry) => {
           const position = geometry.getAttribute("position");
           if (!position) return;
@@ -426,8 +438,6 @@ export default function ProjectCharacters() {
         const dragon1 = makeDragon(DRAGON1_TEXTURES, DRAGON1_FALLBACK);
         const dragon2 = makeDragon(DRAGON2_TEXTURES, DRAGON2_FALLBACK);
 
-        /* Scissor mechanism: open = 0 (folded) … 1 (extended = the Canva pose).
-           Every bar and every rivet comes from the same solved frame, so all joints move together. */
         const LAST = DRAGON_FRAMES.length - 1;
         const setScissor = (rig: DragonRig, open: number) => {
           const f = (1 - clamp(open, 0, 1)) * LAST;
@@ -438,7 +448,7 @@ export default function ProjectCharacters() {
           const B = DRAGON_FRAMES[i1];
           rig.bars.forEach((g, i) => {
             const a = lerp(A[0][i][0], B[0][i][0], k);
-            g.rotation.set(0, -a, 0); // model plane angle (x→z)  =  −rotation about the model's Y axis
+            g.rotation.set(0, -a, 0);
             g.position.set(lerp(A[0][i][1], B[0][i][1], k), 0, lerp(A[0][i][2], B[0][i][2], k));
           });
           rig.rivets.forEach((g, i) => {
@@ -448,6 +458,554 @@ export default function ProjectCharacters() {
 
         /* progress 0 → 1 : folded → extended (Canva pose) */
         const setDragonPose = (progress: number) => setScissor(dragon1, easeInOut(clamp(progress, 0, 1)));
+
+        /* ---------- the SNAKE: 10 hinged pieces · 9 rivets · 2 sticks (snake.glb) ----------
+           Every vertex is "baked" once into one common frame: the model turned 180° in its own plane (in the file
+           the snake faces right, on Canva the head is on the left). After that each piece / rivet / stick sits in
+           a Group whose matrix is rebuilt every frame from ONE forward-kinematics chain:
+
+              piece(i+1) = piece(i) · T(rivet) · Rz(angle) · T(−rivet)       ← turns around its own rivet
+
+           so a piece can never drift away from its neighbour: they share the same pivot point. */
+        const makeSnake = () => {
+          const SN = CHAR_SNAKE;
+          const NP = SN.order.length; // 10 pieces
+          const NJ = NP - 1; //           9 joints (rivets)
+
+          snakeGltf.scene.updateMatrixWorld(true);
+          const turn = new THREE.Matrix4().makeRotationZ(Math.PI);
+
+          type Baked = {
+            name: string;
+            mesh: ThreeNS.Mesh;
+            geo: ThreeNS.BufferGeometry;
+            box: ThreeNS.Box3;
+            centre: ThreeNS.Vector3;
+          };
+          const baked: Baked[] = [];
+          snakeGltf.scene.traverse((o: ThreeNS.Object3D) => {
+            const m = o as ThreeNS.Mesh;
+            if (!m.isMesh) return;
+            const geo = m.geometry.clone();
+            geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(turn, m.matrixWorld));
+            geo.computeBoundingBox();
+            const box = (geo.boundingBox as ThreeNS.Box3).clone();
+            baked.push({ name: origName(m), mesh: m, geo, box, centre: box.getCenter(new THREE.Vector3()) });
+          });
+
+          const pieces = SN.order.map((n) => baked.find((b) => norm(b.name) === norm(n)));
+          if (pieces.some((p) => !p)) {
+            console.warn("[ProjectCharacters] snake: some pieces were not found in", SN.url, SN.order);
+            return null;
+          }
+          const P = pieces as Baked[];
+          const others = baked.filter((b) => !P.includes(b));
+          const size = new THREE.Vector3();
+          const sticks: Baked[] = [];
+          const rivets: Baked[] = [];
+          others.forEach((b) => (b.box.getSize(size).length() > 0.05 ? sticks : rivets).push(b));
+          if (rivets.length !== NJ || sticks.length !== 2) {
+            console.warn(`[ProjectCharacters] snake: expected ${NJ} rivets and 2 sticks, found ${rivets.length} / ${sticks.length}.`);
+          }
+
+          const snakeRoot = new THREE.Group(); // scale = px per metre, position = page position
+          scene.add(snakeRoot);
+          const snakeGeos: ThreeNS.BufferGeometry[] = [];
+          const addGroup = (geo: ThreeNS.BufferGeometry, mat: ThreeNS.Material) => {
+            const g = new THREE.Group();
+            g.matrixAutoUpdate = false;
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = false;
+            g.add(mesh);
+            snakeRoot.add(g);
+            snakeGeos.push(geo);
+            return g;
+          };
+
+          /* planar picture projection in the plane of the snake (x / y). The picture is baked into each piece's
+             own vertices, so it travels with the piece when it hinges. */
+          const snakeUv = (geo: ThreeNS.BufferGeometry, tex: ThreeNS.Texture | null) => {
+            const pos = geo.getAttribute("position");
+            let minX = Infinity;
+            let minY = Infinity;
+            for (let i = 0; i < pos.count; i++) {
+              minX = Math.min(minX, pos.getX(i));
+              minY = Math.min(minY, pos.getY(i));
+            }
+            let fu = 1;
+            let fv = 1;
+            if (tex) {
+              const img = tex.image as { width: number; height: number };
+              const mn = Math.min(img.width, img.height);
+              fu = mn / img.width; // keep the speckles round: the shorter side of the picture covers texSpan
+              fv = mn / img.height;
+            }
+            const uv = new Float32Array(pos.count * 2);
+            for (let i = 0; i < pos.count; i++) {
+              uv[i * 2] = ((pos.getX(i) - minX) / SN.texSpan) * fu;
+              uv[i * 2 + 1] = ((pos.getY(i) - minY) / SN.texSpan) * fv;
+            }
+            geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+          };
+
+          /* the ten coloured pieces — unlit, so the colour is exactly the client's picture */
+          const bright = SN.brightness;
+          const pieceGroups = P.map((b, i) => {
+            const tex = texCache.get(SN.textures[i]) ?? null;
+            snakeUv(b.geo, tex);
+            const mat = new THREE.MeshBasicMaterial({
+              map: tex,
+              color: tex ? new THREE.Color(bright, bright, bright) : new THREE.Color(SN.fallback[i]).multiplyScalar(bright),
+              side: THREE.DoubleSide,
+              toneMapped: false,
+            });
+            ownMats.push(mat);
+            return addGroup(b.geo, mat);
+          });
+
+          /* which two pieces does each rivet join? → the two nearest ones (checked against the head → tail order) */
+          const minDist = (geo: ThreeNS.BufferGeometry, x: number, y: number) => {
+            const pos = geo.getAttribute("position");
+            let best = Infinity;
+            for (let i = 0; i < pos.count; i++) {
+              const dx = pos.getX(i) - x;
+              const dy = pos.getY(i) - y;
+              const d = dx * dx + dy * dy;
+              if (d < best) best = d;
+            }
+            return Math.sqrt(best);
+          };
+
+          const snakeRivetMat = new THREE.MeshStandardMaterial({ color: SN.rivetColor, roughness: 0.38, metalness: 0.25 });
+          ownMats.push(snakeRivetMat);
+          type Joint = { x: number; y: number; group: ThreeNS.Group | null };
+          const joints: Joint[] = Array.from({ length: NJ }, () => ({ x: 0, y: 0, group: null }));
+          rivets.forEach((r) => {
+            const two = P.map((p, i): [number, number] => [minDist(p.geo, r.centre.x, r.centre.y), i])
+              .sort((a, b) => a[0] - b[0])
+              .slice(0, 2)
+              .map((e) => e[1])
+              .sort((a, b) => a - b);
+            const j = two[0];
+            if (two[1] - two[0] !== 1 || joints[j].group) {
+              console.warn("[ProjectCharacters] snake: a rivet does not sit between two neighbouring pieces.", r.name, two);
+              return;
+            }
+            joints[j] = { x: r.centre.x, y: r.centre.y, group: addGroup(r.geo, snakeRivetMat) };
+          });
+          if (joints.some((j) => !j.group)) {
+            console.warn("[ProjectCharacters] snake: a joint has no rivet.");
+            return null;
+          }
+
+          /* the two wooden sticks are glued to the head piece / the tail piece, as in the reference video:
+             a hand moves the head stick (so it travels with the head), the tail stick is held still. */
+          const stickRigs = sticks.map((b) => {
+            const pos = b.geo.getAttribute("position");
+            let mx = 0;
+            let my = 0;
+            for (let i = 0; i < pos.count; i++) {
+              mx += pos.getX(i);
+              my += pos.getY(i);
+            }
+            mx /= pos.count;
+            my /= pos.count;
+            let cov = 0;
+            for (let i = 0; i < pos.count; i++) cov += (pos.getX(i) - mx) * (pos.getY(i) - my);
+            const { min, max } = b.box;
+            const ends =
+              cov >= 0
+                ? [new THREE.Vector3(min.x, min.y, 0), new THREE.Vector3(max.x, max.y, 0)]
+                : [new THREE.Vector3(min.x, max.y, 0), new THREE.Vector3(max.x, min.y, 0)];
+            let best = { d: Infinity, piece: 0 };
+            ends.forEach((e) =>
+              [0, NP - 1].forEach((pi) => {
+                const d = minDist(P[pi].geo, e.x, e.y);
+                if (d < best.d) best = { d, piece: pi };
+              })
+            );
+            const mat = (b.mesh.material as ThreeNS.MeshStandardMaterial).clone(); // the maple colour from the file
+            mat.side = THREE.DoubleSide;
+            ownMats.push(mat);
+            return { group: addGroup(b.geo, mat), piece: best.piece };
+          });
+
+          /* bounding boxes in the common frame (metres): the body = pieces + rivets, full = body + sticks */
+          const body = new THREE.Box3();
+          P.forEach((b) => body.union(b.box));
+          rivets.forEach((b) => body.union(b.box));
+          const full = body.clone();
+          sticks.forEach((b) => full.union(b.box));
+
+          /* ---------- forward kinematics ---------- */
+          const Ms = P.map(() => new THREE.Matrix4());
+          const mA = new THREE.Matrix4();
+          const mB = new THREE.Matrix4();
+          const mC = new THREE.Matrix4();
+          const delta: number[] = new Array(NJ).fill(0);
+
+          const hinge = (parent: ThreeNS.Matrix4, out: ThreeNS.Matrix4, j: number, angle: number) => {
+            const J = joints[j];
+            out
+              .copy(parent)
+              .multiply(mA.makeTranslation(J.x, J.y, 0))
+              .multiply(mB.makeRotationZ(angle))
+              .multiply(mC.makeTranslation(-J.x, -J.y, 0));
+          };
+
+          /* How the joints move (read from the reference video): the TAIL end is held still, the HEAD is led by a
+             hand. The body folds up and stretches out again, and the fold travels along the body with a small delay
+             from joint to joint. Neighbouring joints bend in opposite directions (zig-zag / concertina), so the
+             links fold over each other like the paper snake. The head end swings most, the tail end least. */
+          const jointSign = Array.from({ length: NJ }, (_, j) => (j % 2 === 0 ? -1 : 1));
+          const jointGain = Array.from({ length: NJ }, (_, j) => SN.envMin + (1 - SN.envMin) * (1 - j / Math.max(NJ - 1, 1)));
+
+          /** ms = time since the snake started to move · amp = 0…1 strength of the swing */
+          const set = (ms: number, amp: number) => {
+            const w = (2 * Math.PI * ms) / SN.periodMs;
+            const swing = THREE.MathUtils.degToRad(SN.swingDeg) * amp;
+            for (let j = 0; j < NJ; j++) {
+              /* 0 = Canva pose … 1 = fully folded; pure cosine → the loop is seamless */
+              const fold = 0.5 - 0.5 * Math.cos(w - j * SN.phase);
+              delta[j] = swing * jointGain[j] * jointSign[j] * fold;
+            }
+
+            const R = clamp(Math.round(SN.rootPiece), 0, NP - 1);
+            Ms[R].identity();
+            for (let i = R + 1; i < NP; i++) hinge(Ms[i - 1], Ms[i], i - 1, -delta[i - 1]); // towards the tail
+            for (let i = R - 1; i >= 0; i--) hinge(Ms[i + 1], Ms[i], i, delta[i]); //         towards the head
+
+            pieceGroups.forEach((g, i) => {
+              g.matrix.copy(Ms[i]);
+              g.matrixWorldNeedsUpdate = true;
+            });
+            joints.forEach((J, j) => {
+              if (!J.group) return;
+              J.group.matrix.copy(Ms[j >= R ? j : j + 1]); // the rivet rides with the piece that is nearer to the root
+              J.group.matrixWorldNeedsUpdate = true;
+            });
+            stickRigs.forEach((s) => {
+              s.group.matrix.copy(Ms[s.piece]); // glued to its piece
+              s.group.matrixWorldNeedsUpdate = true;
+            });
+          };
+
+          /* ---------- placement on the page ---------- */
+          const place = (narrow: boolean) => {
+            if (!narrow) {
+              /* Canva: the BODY (head tip → tail tip) fills the box width, its lowest edge sits on the box bottom.
+                 The sticks rise above the box exactly as in the Canva render. */
+              const bx = SN.box;
+              const s = (bx.x1 - bx.x0) / Math.max(body.max.x - body.min.x, 1e-6);
+              snakeRoot.scale.setScalar(s);
+              snakeRoot.position.set(bx.x0 - body.min.x * s, -bx.y1 - body.min.y * s, 2 - full.max.z * s);
+            } else {
+              /* phones: snake + both sticks, fitted under the dragons */
+              const x0 = 28;
+              const x1 = NARROW_W - 28;
+              const y0 = NARROW_PAD + NARROW_ROW_H + 16;
+              const y1 = NARROW_PAD * 2 + NARROW_ROW_H + NARROW_SNAKE_H - 16;
+              const s = Math.min((x1 - x0) / (full.max.x - full.min.x), (y1 - y0) / (full.max.y - full.min.y));
+              const c = full.getCenter(new THREE.Vector3());
+              snakeRoot.scale.setScalar(s);
+              snakeRoot.position.set((x0 + x1) / 2 - c.x * s, -(y0 + y1) / 2 - c.y * s, 2 - full.max.z * s);
+            }
+          };
+
+          const dispose = () => snakeGeos.forEach((g) => g.dispose());
+          set(0, 0); // Canva pose, visible from the very first frame
+          return { set, place, dispose };
+        };
+
+        const snake = makeSnake();
+
+        /* ---------- the ROOSTER: a four-bar linkage (hen.glb) ----------
+           4 plates + 4 rivets, all flat in the x / y plane. Every vertex is baked once into the world frame
+           (the file stores the hen lying down with a 90° turn and a 0.001 scale; matrixWorld undoes both).
+           Each plate and rivet is found by its POSITION, not by its name, so renaming nodes in CAD can't break it.
+
+              body plate  = the fixed frame (held still, like the hand in the video)
+              short link  = turns around rivet R1 by the input angle δ
+              head plate  = rides on the two links; rivets R4 / R3 sit on it
+              long link   = turns around rivet R2; its angle is SOLVED so the head plate stays rigid
+
+           Solving = the classic circle ∩ circle step: the end of the short link is C1; the head's other rivet must be
+           d (head rivet spacing) away from C1 and L2 (long link length) away from R2. The branch (which of the two
+           intersections) is the one the Canva pose is on, so it can never flip. */
+        const makeRooster = () => {
+          const RC = CHAR_ROOSTER;
+          if (!henGltf) return null;
+          henGltf.scene.updateMatrixWorld(true);
+
+          type HenBaked = {
+            geo: ThreeNS.BufferGeometry;
+            box: ThreeNS.Box3;
+            centre: ThreeNS.Vector3;
+            size: number;
+          };
+          const baked: HenBaked[] = [];
+          henGltf.scene.traverse((o: ThreeNS.Object3D) => {
+            const m = o as ThreeNS.Mesh;
+            if (!m.isMesh) return;
+            const geo = m.geometry.clone();
+            geo.applyMatrix4(m.matrixWorld);
+            geo.computeBoundingBox();
+            const box = (geo.boundingBox as ThreeNS.Box3).clone();
+            baked.push({
+              geo,
+              box,
+              centre: box.getCenter(new THREE.Vector3()),
+              size: box.getSize(new THREE.Vector3()).length(),
+            });
+          });
+
+          const plates = baked.filter((b) => b.size >= 0.05); // ≥ 5 cm: the four plates
+          const rivetPieces = baked.filter((b) => b.size < 0.05); // < 5 cm: the four rivets
+          if (plates.length !== 4 || rivetPieces.length !== 4) {
+            console.warn(`[ProjectCharacters] rooster: expected 4 plates + 4 rivets, found ${plates.length} + ${rivetPieces.length}.`);
+            baked.forEach((b) => b.geo.dispose());
+            return null;
+          }
+
+          /* plates: lowest = body plate, highest = head plate; of the two links the left one is the short link */
+          const plateByY = [...plates].sort((a, b) => a.centre.y - b.centre.y);
+          const bodyPlate = plateByY[0];
+          const headPlate = plateByY[3];
+          const [shortLink, longLink] = [plateByY[1], plateByY[2]].sort((a, b) => a.centre.x - b.centre.x);
+
+          /* rivets: the two lowest sit on the body plate, the two highest on the head plate; left one first */
+          const rivetByY = [...rivetPieces].sort((a, b) => a.centre.y - b.centre.y);
+          const [riv1, riv2] = [rivetByY[0], rivetByY[1]].sort((a, b) => a.centre.x - b.centre.x); // body plate
+          const [riv4, riv3] = [rivetByY[2], rivetByY[3]].sort((a, b) => a.centre.x - b.centre.x); // head plate
+
+          const R1 = riv1.centre;
+          const R2 = riv2.centre;
+          const R3 = riv3.centre;
+          const R4 = riv4.centre;
+          const L1 = Math.hypot(R4.x - R1.x, R4.y - R1.y); // short link length
+          const L2 = Math.hypot(R3.x - R2.x, R3.y - R2.y); // long link length
+          const D = Math.hypot(R3.x - R4.x, R3.y - R4.y); //  rivet spacing on the head plate
+          const th0 = Math.atan2(R4.y - R1.y, R4.x - R1.x);
+          const ph0 = Math.atan2(R3.y - R2.y, R3.x - R2.x);
+          const cp0 = Math.atan2(R3.y - R4.y, R3.x - R4.x);
+
+          const henRoot = new THREE.Group(); // scale = px per metre, position = page position
+          scene.add(henRoot);
+          const henGeos: ThreeNS.BufferGeometry[] = [];
+          const addGroup = (geo: ThreeNS.BufferGeometry, mat: ThreeNS.Material) => {
+            const g = new THREE.Group();
+            g.matrixAutoUpdate = false;
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = false;
+            g.add(mesh);
+            henRoot.add(g);
+            henGeos.push(geo);
+            return g;
+          };
+
+          /* the paper: the client's picture if CHAR_ROOSTER.texture is set, otherwise a speckled terracotta drawn
+             here (sampled from the Canva render): fine light flecks, a few dark ones, all leaning the same way */
+          let paper: ThreeNS.Texture | null = RC.texture ? texCache.get(RC.texture) ?? null : null;
+          let ownPaper: ThreeNS.Texture | null = null;
+          if (!paper) {
+            const N = 512;
+            const canvas = document.createElement("canvas");
+            canvas.width = N;
+            canvas.height = N;
+            const g = canvas.getContext("2d");
+            if (g) {
+              g.fillStyle = RC.baseColor;
+              g.fillRect(0, 0, N, N);
+              let seed = 20261203; // fixed seed → the same paper on every visit
+              const rnd = () => {
+                seed = (seed + 0x6d2b79f5) | 0;
+                let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+              };
+              const flecks = (colour: string, count: number, alpha: number) => {
+                g.strokeStyle = colour;
+                g.lineCap = "round";
+                for (let i = 0; i < count; i++) {
+                  const x = rnd() * N;
+                  const y = rnd() * N;
+                  const len = 2 + rnd() * 6;
+                  const ang = -0.95 + (rnd() - 0.5) * 0.5;
+                  g.globalAlpha = alpha * (0.45 + rnd() * 0.55);
+                  g.lineWidth = 1 + rnd() * 1.3;
+                  g.beginPath();
+                  g.moveTo(x, y);
+                  g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+                  g.stroke();
+                }
+                g.globalAlpha = 1;
+              };
+              flecks(RC.speckleDark, 2400, 0.5);
+              flecks(RC.speckleLight, 2600, 0.8);
+              ownPaper = new THREE.CanvasTexture(canvas);
+              ownPaper.colorSpace = THREE.SRGBColorSpace;
+              ownPaper.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+              ownPaper.wrapS = THREE.MirroredRepeatWrapping;
+              ownPaper.wrapT = THREE.MirroredRepeatWrapping;
+              paper = ownPaper;
+            }
+          }
+
+          /* planar projection in the plane of the hen (x / y), baked into each plate's own vertices so the
+             paper travels with the plate when it swings */
+          const henUv = (geo: ThreeNS.BufferGeometry) => {
+            const pos = geo.getAttribute("position");
+            let minX = Infinity;
+            let minY = Infinity;
+            for (let i = 0; i < pos.count; i++) {
+              minX = Math.min(minX, pos.getX(i));
+              minY = Math.min(minY, pos.getY(i));
+            }
+            let fu = 1;
+            let fv = 1;
+            if (paper && paper.image) {
+              const img = paper.image as { width: number; height: number };
+              const mn = Math.min(img.width, img.height);
+              fu = mn / img.width;
+              fv = mn / img.height;
+            }
+            const uv = new Float32Array(pos.count * 2);
+            for (let i = 0; i < pos.count; i++) {
+              uv[i * 2] = ((pos.getX(i) - minX) / RC.texSpan) * fu;
+              uv[i * 2 + 1] = ((pos.getY(i) - minY) / RC.texSpan) * fv;
+            }
+            geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+          };
+
+          const plateGroup = (b: HenBaked, tint: number) => {
+            henUv(b.geo);
+            const mat = new THREE.MeshBasicMaterial({
+              map: paper,
+              color: paper ? new THREE.Color(tint, tint, tint) : new THREE.Color(RC.baseColor).multiplyScalar(tint),
+              side: THREE.DoubleSide,
+              toneMapped: false, // unlit: the colour is exactly what was drawn / photographed
+            });
+            ownMats.push(mat);
+            return addGroup(b.geo, mat);
+          };
+          const gBody = plateGroup(bodyPlate, RC.tint.body);
+          const gHead = plateGroup(headPlate, RC.tint.head);
+          const gShort = plateGroup(shortLink, RC.tint.shortLink);
+          const gLong = plateGroup(longLink, RC.tint.longLink);
+
+          const henRivetMat = new THREE.MeshStandardMaterial({ color: RC.rivetColor, roughness: 0.38, metalness: 0.25 });
+          ownMats.push(henRivetMat);
+          const gR1 = addGroup(riv1.geo, henRivetMat);
+          const gR2 = addGroup(riv2.geo, henRivetMat);
+          const gR3 = addGroup(riv3.geo, henRivetMat);
+          const gR4 = addGroup(riv4.geo, henRivetMat);
+
+          /* bounding box of the hen at rest (metres) */
+          const full = new THREE.Box3();
+          baked.forEach((b) => full.union(b.box));
+
+          /* ---------- the four-bar solver ---------- */
+          const circles = (d: number) => {
+            const th = th0 + d;
+            const c1x = R1.x + L1 * Math.cos(th);
+            const c1y = R1.y + L1 * Math.sin(th);
+            const dx = R2.x - c1x;
+            const dy = R2.y - c1y;
+            const dist = Math.max(Math.hypot(dx, dy), 1e-9);
+            const a = (D * D - L2 * L2 + dist * dist) / (2 * dist);
+            const h = Math.sqrt(Math.max(D * D - a * a, 0)); // 0 only if the linkage were locked
+            return {
+              c1x,
+              c1y,
+              px: c1x + (a * dx) / dist,
+              py: c1y + (a * dy) / dist,
+              nx: -dy / dist,
+              ny: dx / dist,
+              h,
+            };
+          };
+          const rest = circles(0);
+          /* which side of the line (C1 → R2) the long link's head rivet is on in the Canva pose: keep that side */
+          const side = (R3.x - rest.px) * rest.nx + (R3.y - rest.py) * rest.ny >= 0 ? 1 : -1;
+
+          const mHead = new THREE.Matrix4();
+          const mShort = new THREE.Matrix4();
+          const mLong = new THREE.Matrix4();
+          const mB = new THREE.Matrix4();
+          const mC = new THREE.Matrix4();
+
+          const midRad = THREE.MathUtils.degToRad(RC.midDeg);
+          const swingRad = THREE.MathUtils.degToRad(RC.swingDeg);
+
+          /** ms = time since the rooster started to move · amp = 0…1 strength of the nod */
+          const set = (ms: number, amp: number) => {
+            const w = (2 * Math.PI * ms) / RC.periodMs;
+            const d = amp * (midRad + swingRad * Math.sin(w)); // amp = 0 → exactly the Canva pose
+            const k = circles(d);
+            const c2x = k.px + side * k.h * k.nx;
+            const c2y = k.py + side * k.h * k.ny;
+
+            const alpha = Math.atan2(c2y - k.c1y, c2x - k.c1x) - cp0; //   head plate turn
+            const phi = Math.atan2(c2y - R2.y, c2x - R2.x) - ph0; //       long link turn
+
+            /* head plate: turn around R4, then carry R4 to the end of the short link */
+            mHead
+              .makeTranslation(k.c1x, k.c1y, 0)
+              .multiply(mB.makeRotationZ(alpha))
+              .multiply(mC.makeTranslation(-R4.x, -R4.y, 0));
+            /* links: each turns around its own rivet on the body plate */
+            mShort
+              .makeTranslation(R1.x, R1.y, 0)
+              .multiply(mB.makeRotationZ(d))
+              .multiply(mC.makeTranslation(-R1.x, -R1.y, 0));
+            mLong
+              .makeTranslation(R2.x, R2.y, 0)
+              .multiply(mB.makeRotationZ(phi))
+              .multiply(mC.makeTranslation(-R2.x, -R2.y, 0));
+
+            gBody.matrix.identity(); //  the frame never moves
+            gR1.matrix.identity();
+            gR2.matrix.identity();
+            gHead.matrix.copy(mHead);
+            gR3.matrix.copy(mHead); //   R3 / R4 ride on the head plate
+            gR4.matrix.copy(mHead);
+            gShort.matrix.copy(mShort);
+            gLong.matrix.copy(mLong);
+            [gBody, gHead, gShort, gLong, gR1, gR2, gR3, gR4].forEach((g) => (g.matrixWorldNeedsUpdate = true));
+          };
+
+          /* ---------- placement on the page ---------- */
+          const place = (narrow: boolean) => {
+            let target: Box = RC.box; // Canva: comb tip → tail tip fills this box ("contain")
+            if (narrow) {
+              /* phones: its own band under the snake */
+              const bandTop = NARROW_PAD * 2 + NARROW_ROW_H + NARROW_SNAKE_H;
+              target = { x0: 28, y0: bandTop + 16, x1: NARROW_W - 28, y1: bandTop + NARROW_ROOSTER_H - 16 };
+            }
+            const s = Math.min(
+              (target.x1 - target.x0) / (full.max.x - full.min.x),
+              (target.y1 - target.y0) / (full.max.y - full.min.y)
+            );
+            const c = full.getCenter(new THREE.Vector3());
+            henRoot.scale.setScalar(s);
+            henRoot.position.set(
+              (target.x0 + target.x1) / 2 - c.x * s,
+              -(target.y0 + target.y1) / 2 - c.y * s,
+              2 - full.max.z * s
+            );
+          };
+
+          const dispose = () => {
+            henGeos.forEach((g) => g.dispose());
+            ownPaper?.dispose();
+          };
+          set(0, 0); // Canva pose, visible from the very first frame
+          return { set, place, dispose };
+        };
+
+        const rooster = makeRooster();
 
         /* ---------- layout ---------- */
         let boxB: Box = CHAR_STICKS_BOX.bunch;
@@ -486,7 +1044,8 @@ export default function ProjectCharacters() {
           if (narrow) {
             dw = NARROW_W;
             yTop = 0;
-            yBot = NARROW_PAD * 2 + NARROW_ROW_H;
+            yBot = NARROW_PAD * 2 + NARROW_ROW_H + NARROW_SNAKE_H + NARROW_ROOSTER_H;
+            /* the stick puppets keep the same row as before; the snake and the rooster get their own bands underneath */
             boxB = { x0: NARROW_PAD, y0: NARROW_PAD, x1: NARROW_W - NARROW_PAD, y1: NARROW_PAD + NARROW_ROW_H };
             boxO = boxB;
             cv.style.setProperty("--pc-nh", String((yBot / dw) * 100));
@@ -527,6 +1086,8 @@ export default function ProjectCharacters() {
           setPose(poseG, poseK);
           placeDragon(dragon1, DRAGON1_BOX, narrow, false);
           placeDragon(dragon2, DRAGON2_BOX, narrow, true);
+          snake?.place(narrow);
+          rooster?.place(narrow);
         };
 
         /* ---------- the stick-puppet pose ---------- */
@@ -547,16 +1108,20 @@ export default function ProjectCharacters() {
           });
         }
 
-        /* ---------- sequence: arrive → hold the bunch → open (dragon opens 2 s earlier) ---------- */
+        /* ---------- sequence: arrive → hold the bunch → open (dragon opens 2 s earlier, snake starts with the puppets,
+                         the rooster starts just after the snake) ---------- */
         let phase: "idle" | "hold" | "move" | "done" = reduce ? "done" : "idle";
         let t0 = 0;
         let sequenceStart = 0;
         const total = CHAR_MOVE_MS + CHAR_STAGGER_MS * Math.max(PUPPET_ORDER.length - 1, 0);
         let onScreen = false;
 
-        /* the dragons are on screen from the first frame: dragon 2 is static, dragon 1 waits folded */
+        /* the dragons, the snake and the rooster are on screen from the first frame: dragon 2, the snake and the rooster
+           wait in their Canva pose, dragon 1 waits folded */
         setScissor(dragon2, 1);
         setDragonPose(reduce ? 1 : 0);
+        snake?.set(0, 0);
+        rooster?.set(0, 0);
 
         const tick = (now: number) => {
           raf = requestAnimationFrame(tick);
@@ -584,6 +1149,20 @@ export default function ProjectCharacters() {
             const dragonStartDelay = Math.max(0, CHAR_HOLD_MS + total - DRAGON_ARRIVAL_MS);
             const dragonElapsed = now - (sequenceStart + dragonStartDelay);
             setDragonPose(clamp(dragonElapsed / DRAGON_ARRIVAL_MS, 0, 1));
+
+            /* the snake starts to move startDelayMs after arrival (3 s = when the stick puppets start), then loops */
+            if (snake) {
+              const snakeElapsed = now - (sequenceStart + CHAR_SNAKE.startDelayMs);
+              if (snakeElapsed <= 0) snake.set(0, 0);
+              else snake.set(snakeElapsed, easeInOut(clamp(snakeElapsed / CHAR_SNAKE.rampMs, 0, 1)));
+            }
+
+            /* the rooster starts to nod a moment later, then loops forever */
+            if (rooster) {
+              const henElapsed = now - (sequenceStart + CHAR_ROOSTER.startDelayMs);
+              if (henElapsed <= 0) rooster.set(0, 0);
+              else rooster.set(henElapsed, easeInOut(clamp(henElapsed / CHAR_ROOSTER.rampMs, 0, 1)));
+            }
           }
           renderer.render(scene, camera);
         };
@@ -604,12 +1183,16 @@ export default function ProjectCharacters() {
               phase = "idle";
               sequenceStart = 0;
               setDragonPose(0);
+              snake?.set(0, 0);
+              rooster?.set(0, 0);
               setPose(0, parts.map(() => 0));
             } else if (e.intersectionRatio >= 0.55 && phase === "idle") {
               phase = "hold";
               t0 = performance.now();
               sequenceStart = t0;
               setDragonPose(0);
+              snake?.set(0, 0);
+              rooster?.set(0, 0);
             }
           },
           { threshold: [0, 0.01, 0.55] }
@@ -629,6 +1212,8 @@ export default function ProjectCharacters() {
               if (mesh.isMesh) mesh.geometry.dispose();
             })
           );
+          snake?.dispose();
+          rooster?.dispose();
           ownMats.forEach((m: ThreeNS.Material) => m.dispose());
           texCache.forEach((t) => t?.dispose());
           wall.geometry.dispose();
