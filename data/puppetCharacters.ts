@@ -97,7 +97,7 @@ export const CHAR_SNAKE = {
   /* CLIENT CHANGE: the snake now sits in the bottom-right corner so that no part touches another model.
      Clear of the small dragon (its box ends at x = 945), the hen (its box ends at y = 470) and the edges of the
      canvas (right margin 40 px, bottom margin 50 px). The sticks may still rise above the box. */
-  box: { x0: 970, y0: 455, x1: 1400, y1: 850 } as Box,
+ box: { x0: 860, y0: 455, x1: 1420, y1: 860 } as Box,
 
   /* motion */
   startDelayMs: CHAR_HOLD_MS, //  starts 3 s after arrival — the moment the stick puppets start to move
