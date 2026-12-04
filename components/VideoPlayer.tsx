@@ -1,11 +1,15 @@
 "use client";
 /* components/VideoPlayer.tsx   (or src/components/VideoPlayer.tsx)
  *
- * One video + two controls, shared by the Echo Pan TESTING and END pages.
+ * One video + two controls, shared by the Echo Pan TESTING and END pages and the Puppet theatre PERFORM page.
  *   · centre button .... ONE button: shows PLAY when paused, turns into PAUSE (same spot) when playing
- *   · bottom-right ..... MUTE / UNMUTE button
+ *   · bottom ........... MUTE / UNMUTE button (can be switched off with showMute={false})
  *   · autoplay ......... starts MUTED when the parent says `play` (page on screen); pauses when it leaves.
  *                        If the visitor pauses it themselves, it stays paused until they press play.
+ *
+ * NEW (client change for PERFORM): two optional props, both with defaults that keep every existing page identical
+ *   · showMute  (default true)  → false removes the mute / unmute button completely
+ *   · playSize  (default 64)    → centre play / pause diameter in design px
  *
  * CSS prefix is "vp-" (video player). Sizes use var(--u) when the page defines it (so the buttons scale
  * with her 1440 × 900 layout) and fall back to 1px on stacked / mobile layouts.
@@ -15,9 +19,9 @@ import { useEffect, useRef, useState } from "react";
 /* ------------------------------ TUNING ------------------------------ */
 const BTN_BG = "rgba(36, 36, 34, 0.82)"; // dark circle, like the reference
 const BTN_ICON = "#f4f1ea"; //              off-white glyph
-const PLAY_SIZE = 64; //                    centre button diameter (design px)
+const PLAY_SIZE = 64; //                    DEFAULT centre button diameter (design px)
 const MUTE_SIZE = 40; //                    mute button diameter (design px)
-const MUTE_INSET = 18; //                   distance of the mute button from the bottom / right edge (design px)
+const MUTE_INSET = 18; //                   distance of the mute button from the bottom / side edge (design px)
 const PLAYING_OPACITY = 0.7; //             centre button opacity while playing (1 on hover / focus)
 
 type Props = {
@@ -26,12 +30,25 @@ type Props = {
   label: string;
   position?: string; // CSS object-position
   play: boolean; //     "this video should be running right now" (page on screen + this is the current video)
-  muted: boolean;
-  onToggleMute: () => void;
+  muted?: boolean; //   default true
+  onToggleMute?: () => void; // only needed when showMute is true
   interactive?: boolean; // false = buttons are not reachable by keyboard / screen reader (hidden slide)
+  showMute?: boolean; //  default true; false = no mute / unmute button at all
+  playSize?: number; //   default PLAY_SIZE (64); centre play / pause diameter in design px
 };
 
-export default function VideoPlayer({ src, poster, label, position, play, muted, onToggleMute, interactive = true }: Props) {
+export default function VideoPlayer({
+  src,
+  poster,
+  label,
+  position,
+  play,
+  muted = true,
+  onToggleMute,
+  interactive = true,
+  showMute = true,
+  playSize = PLAY_SIZE,
+}: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const userPaused = useRef(false);
   const [playing, setPlaying] = useState(false);
@@ -44,11 +61,11 @@ export default function VideoPlayer({ src, poster, label, position, play, muted,
     v.muted = true;
   }, []);
 
-  /* follow the mute state from the parent */
+  /* follow the mute state from the parent (no mute button → always muted) */
   useEffect(() => {
     const v = ref.current;
-    if (v) v.muted = muted;
-  }, [muted]);
+    if (v) v.muted = showMute ? muted : true;
+  }, [muted, showMute]);
 
   /* play while the page is on screen, pause when it leaves */
   useEffect(() => {
@@ -83,7 +100,7 @@ export default function VideoPlayer({ src, poster, label, position, play, muted,
         {
           "--vp-bg": BTN_BG,
           "--vp-ic": BTN_ICON,
-          "--vp-play": PLAY_SIZE,
+          "--vp-play": playSize,
           "--vp-mute": MUTE_SIZE,
           "--vp-inset": MUTE_INSET,
           "--vp-op": PLAYING_OPACITY,
@@ -126,27 +143,29 @@ export default function VideoPlayer({ src, poster, label, position, play, muted,
         </svg>
       </button>
 
-      {/* mute / unmute, bottom right */}
-      <button
-        type="button"
-        className="vp-btn vp-mute"
-        onClick={onToggleMute}
-        aria-label={muted ? "Unmute video" : "Mute video"}
-        aria-pressed={!muted}
-        tabIndex={tab}
-      >
-        <svg className="vp-mic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M4 9.6 v4.8 h3.6 L12.6 18.6 V5.4 L7.6 9.6 Z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-          {muted ? (
-            <path d="M16.2 9.6 L21 14.4 M21 9.6 L16.2 14.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          ) : (
-            <>
-              <path d="M15.8 9.3 a3.6 3.6 0 0 1 0 5.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              <path d="M18.3 6.8 a7.2 7.2 0 0 1 0 10.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </>
-          )}
-        </svg>
-      </button>
+      {/* mute / unmute (left unchanged for Echo Pan; removed on PERFORM with showMute={false}) */}
+      {showMute && (
+        <button
+          type="button"
+          className="vp-btn vp-mute"
+          onClick={onToggleMute}
+          aria-label={muted ? "Unmute video" : "Mute video"}
+          aria-pressed={!muted}
+          tabIndex={tab}
+        >
+          <svg className="vp-mic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 9.6 v4.8 h3.6 L12.6 18.6 V5.4 L7.6 9.6 Z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+            {muted ? (
+              <path d="M16.2 9.6 L21 14.4 M21 9.6 L16.2 14.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            ) : (
+              <>
+                <path d="M15.8 9.3 a3.6 3.6 0 0 1 0 5.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path d="M18.3 6.8 a7.2 7.2 0 0 1 0 10.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </>
+            )}
+          </svg>
+        </button>
+      )}
 
       <style>{CSS}</style>
     </div>
@@ -181,7 +200,6 @@ const CSS = `
 .is-playing .vp-ic--play { opacity: 0; transform: scale(.7); }
 .is-playing .vp-ic--pause { opacity: 1; transform: none; }
 
-/* bottom-right mute */
 /* bottom-left mute */
 .vp-mute {
   left: calc(var(--u, 1px) * var(--vp-inset)); bottom: calc(var(--u, 1px) * var(--vp-inset));

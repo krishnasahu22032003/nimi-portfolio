@@ -10,13 +10,12 @@
  * · Arrival: stick puppets show the BUNCH pose for CHAR_HOLD_MS, then glide (staggered) to the OPEN pose.
  * · DRAGON 1 (big) is a real SCISSOR (lazy-tongs) mechanism, visible folded from the first frame; it opens
  *   during the 2 s before the puppets reach their final position (data/dragonMechanism.ts).
+ *   CLIENT CHANGE: it then LOOPS forever: open → 1 s pause → close → 1 s pause → open → …
  * · DRAGON 2 (small) is stationary, visible from the first frame.
  * · SNAKE is the real snake.glb: 10 flat pieces joined by 9 rivets, hanging from 2 wooden sticks.
  *   It sits in the Canva pose from the first frame and starts to slither with the stick puppets, then loops.
- * · ROOSTER (new) is the real hen.glb: a FOUR-BAR LINKAGE. The body plate is the fixed frame, two equal links
- *   swing the head plate, and because the rivets are further apart at the bottom than at the top the head TIPS
- *   up and down — exactly the movement in the reference video. Visible in the Canva pose from the first frame,
- *   starts to nod just after the snake, then loops forever (seamless).
+ *   CLIENT CHANGE: it now sits in the bottom-right corner (see CHAR_SNAKE.box) and touches no other model.
+ * · ROOSTER is the real hen.glb: a FOUR-BAR LINKAGE (client: "Hen is perfect" → unchanged).
  * · prefers-reduced-motion: no animation, final poses are shown straight away.
  *
  * Needs:  three · data/puppetCharacters.ts · data/dragonMechanism.ts
@@ -60,7 +59,8 @@ const DESIGN_W = 1440;
 const DRAGON_GLB_URL = "/projects/puppet-theatre/characters/dragon.glb";
 const DRAGON1_BOX: Box = { x0: 540, y0: 228, x1: 1047, y1: 460 };
 const DRAGON2_BOX: Box = { x0: 585, y0: 508, x1: 945, y1: 668 };
-const DRAGON_ARRIVAL_MS = 2000; // the scissor opens during the 2 s BEFORE the puppets reach their place
+const DRAGON_ARRIVAL_MS = 2000; // the scissor opens (and closes) in 2 s; the first opening ends when the puppets arrive
+const DRAGON_PAUSE_MS = 1000; //   CLIENT CHANGE: gap between two dragon motions (open → 1 s → close → 1 s → open …)
 const DRAGON_TEX_SPAN = 150; //   GLB units covered by one picture: smaller = bigger speckles
 
 const DM = "/projects/puppet-theatre/characters/dragon-materials/";
@@ -119,6 +119,20 @@ export function fitBox(page: Box, b: { x0: number; x1: number; y0: number; y1: n
     cx: (page.x0 + page.x1) / 2,
     cy: (page.y0 + page.y1) / 2,
   };
+}
+
+/** CLIENT CHANGE — big dragon loop.
+ *  open (2 s) → hold open 1 s → close (2 s) → hold closed 1 s → open … forever.
+ *  elapsed = ms since the dragon's first motion started. Returns 0 (folded) … 1 (open). */
+export function dragonLoopProgress(elapsed: number) {
+  if (elapsed <= 0) return 0;
+  const M = DRAGON_ARRIVAL_MS;
+  const G = DRAGON_PAUSE_MS;
+  const t = elapsed % (2 * (M + G));
+  if (t < M) return t / M; //                       opening
+  if (t < M + G) return 1; //                       pause, fully open
+  if (t < 2 * M + G) return 1 - (t - M - G) / M; // closing
+  return 0; //                                      pause, folded
 }
 
 export default function ProjectCharacters() {
@@ -695,7 +709,8 @@ export default function ProjectCharacters() {
           const place = (narrow: boolean) => {
             if (!narrow) {
               /* Canva: the BODY (head tip → tail tip) fills the box width, its lowest edge sits on the box bottom.
-                 The sticks rise above the box exactly as in the Canva render. */
+                 The sticks rise above the box exactly as in the Canva render.
+                 CLIENT CHANGE: the box is now in the bottom-right corner (data/puppetCharacters.ts). */
               const bx = SN.box;
               const s = (bx.x1 - bx.x0) / Math.max(body.max.x - body.min.x, 1e-6);
               snakeRoot.scale.setScalar(s);
@@ -1108,8 +1123,8 @@ export default function ProjectCharacters() {
           });
         }
 
-        /* ---------- sequence: arrive → hold the bunch → open (dragon opens 2 s earlier, snake starts with the puppets,
-                         the rooster starts just after the snake) ---------- */
+        /* ---------- sequence: arrive → hold the bunch → open (dragon opens 2 s earlier and then loops with 1 s pauses,
+                         snake starts with the puppets, the rooster starts just after the snake) ---------- */
         let phase: "idle" | "hold" | "move" | "done" = reduce ? "done" : "idle";
         let t0 = 0;
         let sequenceStart = 0;
@@ -1145,10 +1160,11 @@ export default function ProjectCharacters() {
           }
 
           if (!reduce && phase !== "idle") {
-            /* puppets arrive at CHAR_HOLD_MS + total → the scissor starts DRAGON_ARRIVAL_MS before that */
+            /* puppets arrive at CHAR_HOLD_MS + total → the first opening starts DRAGON_ARRIVAL_MS before that,
+               then the big dragon loops forever: open → 1 s pause → close → 1 s pause → open … */
             const dragonStartDelay = Math.max(0, CHAR_HOLD_MS + total - DRAGON_ARRIVAL_MS);
             const dragonElapsed = now - (sequenceStart + dragonStartDelay);
-            setDragonPose(clamp(dragonElapsed / DRAGON_ARRIVAL_MS, 0, 1));
+            setDragonPose(dragonLoopProgress(dragonElapsed));
 
             /* the snake starts to move startDelayMs after arrival (3 s = when the stick puppets start), then loops */
             if (snake) {

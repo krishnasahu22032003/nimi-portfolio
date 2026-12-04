@@ -8,10 +8,10 @@
  *   · left clip ...... x 90,  y 293, 760 × 460 (landscape)
  *   · right clip ..... x 929, y 293, 359 × 460
  *
- * VIDEO BEHAVIOUR (components/VideoPlayer.tsx), same as the Echo Pan testing page
- *   · both clips start MUTED when the page is on screen, and pause when it leaves
- *   · play / pause button in the centre of each clip, mute button bottom right
- *   · only ONE clip can have sound at a time
+ * VIDEO BEHAVIOUR (components/VideoPlayer.tsx)
+ *   · both clips play MUTED when the page is on screen, and pause when it leaves
+ *   · play / pause button in the centre of each clip (its own size: PLAY_BTN_SIZE)
+ *   · CLIENT CHANGE: NO mute / unmute button (the clips have no sound)
  *
  * The root <section> carries data-hiw-step="perform" so the fixed
  * BUILD / COMPOSE / INTERPRET / PERFORM timeline highlights PERFORM here.
@@ -26,6 +26,10 @@ import type { PerformData } from "../data/puppetPerform";
 const COLOR_INK = "#000";
 const COLOR_ACCENT = "#D98A1B"; // PERFORM orange: eyedrop her Canva heading and paste the exact hex here
 
+/* CLIENT CHANGE: play / pause button diameter on this page, in design px of the 1440 × 900 page
+   (it scales with the layout like everything else). Echo Pan keeps the default 64. */
+const PLAY_BTN_SIZE = 48;
+
 /* her Canva coordinates (px on the 1440 × 900 page) */
 const GEO = {
   title: { x: 90, y: 89 },
@@ -33,8 +37,6 @@ const GEO = {
   left: { x: 90, y: 293, w: 760, h: 460 },
   right: { x: 929, y: 293, w: 359, h: 460 },
 };
-
-type Side = "left" | "right";
 
 const cssVars = (v: Record<string, string | number>): CSSProperties => v as unknown as CSSProperties;
 const at = (x: number, y: number, extra: Record<string, string | number> = {}) =>
@@ -44,7 +46,6 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
   const rootRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false); //                 page is on screen
   const [desktop, setDesktop] = useState<boolean | null>(null); //   which layout is showing
-  const [sound, setSound] = useState<Side | null>(null); //          which clip has sound (null = both muted)
 
   /* page on screen → reveal once + play; off screen → pause */
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
     return () => io.disconnect();
   }, []);
 
-  /* desktop and stacked layouts both exist in the DOM; only the visible one may play (and make sound) */
+  /* desktop and stacked layouts both exist in the DOM; only the visible one may play */
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1100px) and (min-height: 640px)");
     const update = () => setDesktop(mq.matches);
@@ -72,7 +73,6 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  const toggle = (side: Side) => () => setSound((s) => (s === side ? null : side));
   const playDesktop = visible && desktop === true;
   const playStacked = visible && desktop === false;
 
@@ -115,8 +115,8 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
             label={data.left.label}
             position={data.left.position}
             play={playDesktop}
-            muted={sound !== "left"}
-            onToggleMute={toggle("left")}
+            showMute={false}
+            playSize={PLAY_BTN_SIZE}
           />
         </div>
 
@@ -130,8 +130,8 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
             label={data.right.label}
             position={data.right.position}
             play={playDesktop}
-            muted={sound !== "right"}
-            onToggleMute={toggle("right")}
+            showMute={false}
+            playSize={PLAY_BTN_SIZE}
           />
         </div>
       </div>
@@ -148,8 +148,8 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
             label={data.left.label}
             position={data.left.position}
             play={playStacked}
-            muted={sound !== "left"}
-            onToggleMute={toggle("left")}
+            showMute={false}
+            playSize={PLAY_BTN_SIZE}
           />
         </div>
         <div className="pf-m-media pf-m-media--p">
@@ -159,8 +159,8 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
             label={data.right.label}
             position={data.right.position}
             play={playStacked}
-            muted={sound !== "right"}
-            onToggleMute={toggle("right")}
+            showMute={false}
+            playSize={PLAY_BTN_SIZE}
           />
         </div>
       </div>

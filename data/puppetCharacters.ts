@@ -24,7 +24,7 @@ export const CHAR_TEXT = {
     "I explored different puppet mechanisms to give each",
     "character its own way of moving and being performed.",
   ],
-  alt: "Five groups of puppets with different mechanisms: stick puppets, two dragon puppets, a rooster and a snake. The stick puppets begin bunched together and then stand in a row. The rooster's head tips up and down on a four-bar linkage. The snake, built from ten hinged pieces, starts to slither.",
+  alt: "Five groups of puppets with different mechanisms: stick puppets, two dragon puppets, a rooster and a snake. The stick puppets begin bunched together and then stand in a row. The big dragon opens and closes in a loop with a one second pause each time. The rooster's head tips up and down on a four-bar linkage. The snake, built from ten hinged pieces, starts to slither.",
 };
 
 /* ---------------- timing ---------------- */
@@ -94,9 +94,10 @@ const SM = T + "snake-materials/";
 export const CHAR_SNAKE = {
   url: T + "snake.glb",
 
-  /* Canva box of the snake BODY (head tip → tail tip = width, lowest edge of the body = bottom). The sticks
-     are allowed to rise above it, exactly as in the Canva render (the tail stick ends at y ≈ 367). */
-  box: { x0: 828, y0: 455, x1: 1388, y1: 800 } as Box,
+  /* CLIENT CHANGE: the snake now sits in the bottom-right corner so that no part touches another model.
+     Clear of the small dragon (its box ends at x = 945), the hen (its box ends at y = 470) and the edges of the
+     canvas (right margin 40 px, bottom margin 50 px). The sticks may still rise above the box. */
+  box: { x0: 970, y0: 455, x1: 1400, y1: 850 } as Box,
 
   /* motion */
   startDelayMs: CHAR_HOLD_MS, //  starts 3 s after arrival — the moment the stick puppets start to move
@@ -140,7 +141,7 @@ export const CHAR_SNAKE = {
 };
 
 /* ---------------------------------------------------------------------------------------------
- * ROOSTER  (group 4 on the Canva page)  —  hen.glb
+ * ROOSTER  (group 4 on the Canva page)  —  hen.glb      (client: "Hen is perfect" → unchanged)
  *
  * The file holds a FOUR-BAR LINKAGE: 4 plates + 4 rivets (all flat, all in the x / y plane; z = thickness).
  *
