@@ -6,7 +6,8 @@
  *   · heading ........ x 90,  y 89,  18 Medium, #D98A1B, uppercase
  *   · subheading ..... x 90,  y 142, 18 / 30 Medium #000
  *   · text ........... x 90,  y 182, 16 / 26 Regular #000 (her line breaks kept on desktop)
- *   · 3 decks ........ front cards 262 × 367 at (238, 383) · (670, 403) · (1113, 403)
+ *   · 3 decks ........ front cards 210 × 294 (CARD_SCALE 0.8 of her 262 × 367), anchored by their bottom-right
+ *                      corners at (500, 735) · (932, 755) · (1375, 755)
  *   · footer ......... x 90,  y 807, 16 / 26 Regular #000
  *
  * DECKS
@@ -27,8 +28,11 @@ import type { InterpretData } from "../data/puppetInterpret";
 const COLOR_INK = "#000";
 const COLOR_ACCENT = "#D98A1B"; // same orange as the PERFORM heading: paste her exact hex if it differs
 
-const CARD_W = 262; // card size on the 1440 × 900 page (ratio 0.714 = her card, 230 × 322 on page 109)
-const CARD_H = 367;
+/* CLIENT CHANGE: all cards smaller. CARD_SCALE = share of her Canva card size (262 × 367, ratio 0.714).
+   1 = as on Canva · 0.8 = 20% smaller (now) · 0.7 = 30% smaller. The fan of back cards scales with it. */
+const CARD_SCALE = 0.8;
+const CARD_W = Math.round(262 * CARD_SCALE); // 210
+const CARD_H = Math.round(367 * CARD_SCALE); // 294
 const STACK_MIN = 7; // a deck is always at least this thick (plain edges fill the gap)
 
 /* her Canva coordinates (px on the 1440 × 900 page) */
@@ -37,12 +41,13 @@ const GEO = {
   sub: { x: 90, y: 142 },
   text: { x: 90, y: 182 },
   footer: { x: 90, y: 807 },
-  /* top-left corner of each deck's FRONT card, left → right.
+  /* BOTTOM-RIGHT corner of each deck's FRONT card, left → right (the same corners as on her Canva page, so a
+     smaller card shrinks toward them and the decks keep their right edges and the gap above the footer).
      fan = how far the back cards spread (1 = the left deck as measured on Canva) */
   decks: [
-    { x: 238, y: 383, fanX: 1, fanY: 1, border: "#D6BC92" },
-    { x: 670, y: 403, fanX: 1.08, fanY: 2, border: "#B8453F" },
-    { x: 1113, y: 403, fanX: 1, fanY: 1.6, border: "#4C9BA6" },
+    { right: 500, bottom: 735, fanX: 1, fanY: 1, border: "#D6BC92" },
+    { right: 932, bottom: 755, fanX: 1.08, fanY: 2, border: "#B8453F" },
+    { right: 1375, bottom: 755, fanX: 1, fanY: 1.6, border: "#4C9BA6" },
   ],
 };
 
@@ -59,7 +64,7 @@ function fan(i: number, fx: number, fy: number) {
   if (i === 0) return { dx: 0, dy: 0 };
   const dx = i === 1 ? -47 : i === 2 ? -96 : -96 - 7.5 * (i - 2);
   const dy = i === 1 ? 0 : -8 * (i - 1);
-  return { dx: r1(dx * fx), dy: r1(dy * fy) };
+  return { dx: r1(dx * fx * CARD_SCALE), dy: r1(dy * fy * CARD_SCALE) };
 }
 
 export default function ProjectInterpret({ data }: { data: InterpretData }) {
@@ -116,6 +121,10 @@ export default function ProjectInterpret({ data }: { data: InterpretData }) {
         "--pi-accent": COLOR_ACCENT,
         "--cw": CARD_W,
         "--ch": CARD_H,
+        "--fan-l": r1(140 * CARD_SCALE), // phones: room on the left / top for the fan of back cards
+        "--fan-t": r1(56 * CARD_SCALE),
+        "--nudge-x": r1(8 * CARD_SCALE),
+        "--nudge-y": r1(5 * CARD_SCALE),
       })}
     >
       <div className="pi-stage">
@@ -150,7 +159,7 @@ export default function ProjectInterpret({ data }: { data: InterpretData }) {
               className="pi-deck pi-abs pi-r"
               role="group"
               aria-label={`${deck.name} prompt cards, ${deck.cards.length} shown`}
-              style={at(g.x, g.y, { "--d": 3 + d, "--edge": g.border })}
+              style={at(g.right - CARD_W, g.bottom - CARD_H, { "--d": 3 + d, "--edge": g.border })}
             >
               {Array.from({ length: total }, (_, i: number) => {
                 const { dx, dy } = fan(i, g.fanX, g.fanY);
@@ -226,7 +235,7 @@ const CSS = `
 /* a nudge on hover, so every card in the deck feels clickable */
 @media (hover: hover) and (pointer: fine) {
   .pi-card:not(.is-open):hover {
-    transform: translate(calc(var(--u) * (var(--dx) - 8)), calc(var(--u) * (var(--dy) - 5)));
+    transform: translate(calc(var(--u) * (var(--dx) - var(--nudge-x))), calc(var(--u) * (var(--dy) - var(--nudge-y))));
   }
 }
 /* the chosen card slides to the front, fully visible */
@@ -248,13 +257,13 @@ const CSS = `
 
 /* ===================== STACKED (<1100px wide or <640px tall) ===================== */
 @media (max-width: 1099.98px), (max-height: 639.98px) {
-  .pi-page { --u: 0.76px; scroll-snap-align: none; scroll-snap-stop: normal; padding-top: var(--header-h); }
+  .pi-page { --u: 0.9px; scroll-snap-align: none; scroll-snap-stop: normal; padding-top: var(--header-h); }
   .pi-stage { display: flex; flex-direction: column; gap: 16px; padding: 40px 24px 72px; max-width: 34rem; margin: 0 auto; box-sizing: content-box; }
   .pi-title { margin-bottom: -4px; }
   .pi-text { text-wrap: pretty; }
   .pi-line { display: inline; }
   /* room on the left / top for the fan of back cards */
-  .pi-deck { margin: calc(var(--u) * 56) 0 calc(var(--u) * 16) calc(var(--u) * 140); }
+  .pi-deck { margin: calc(var(--u) * var(--fan-t)) 0 calc(var(--u) * 16) calc(var(--u) * var(--fan-l)); }
   .pi-foot { margin-top: 8px; }
 }
 

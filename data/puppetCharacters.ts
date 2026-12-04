@@ -28,7 +28,7 @@ export const CHAR_TEXT = {
 };
 
 /* ---------------- timing ---------------- */
-export const CHAR_HOLD_MS = 3000; //   the "bunch" is shown this long (client: 2–4 s) before the animation starts
+export const CHAR_HOLD_MS = 2000; //   the "bunch" is shown this long (client range: 2–4 s) before the animation starts. CLIENT CHANGE: was 3000, now starts 1 s earlier
 export const CHAR_MOVE_MS = 1500; //   each puppet's own travel time, bunch → open
 export const CHAR_STAGGER_MS = 70; //  delay between one puppet and the next
 
@@ -99,7 +99,7 @@ export const CHAR_SNAKE = {
   box: { x0: 860, y0: 455, x1: 1420, y1: 860 } as Box,
 
   /* motion */
-  startDelayMs: CHAR_HOLD_MS, //  starts 3 s after arrival — the moment the stick puppets start to move
+  startDelayMs: CHAR_HOLD_MS, //  starts with the stick puppets (CHAR_HOLD_MS after arrival), then loops
   rampMs: 1200, //                the swing grows smoothly from 0 → full, so there is no jerk at the start
   periodMs: 4800, //              one full fold + stretch cycle; the loop is seamless
   swingDeg: 80, //                how far a joint folds at most around its rivet (bigger = deeper fold)
