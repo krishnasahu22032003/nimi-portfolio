@@ -57,8 +57,9 @@ const DESIGN_W = 1440;
 
 /* Dragons: both use the same GLB, only the paper materials differ. Boxes are measured on the Canva page. */
 const DRAGON_GLB_URL = "/projects/puppet-theatre/characters/dragon.glb";
-const DRAGON1_BOX: Box = { x0: 540, y0: 228, x1: 1047, y1: 460 };
-const DRAGON2_BOX: Box = { x0: 585, y0: 508, x1: 945, y1: 668 };
+/* CLIENT CHANGE: both dragons moved slightly up (big dragon 40 px, small dragon 30 px) */
+const DRAGON1_BOX: Box = { x0: 540, y0: 188, x1: 1047, y1: 420 };
+const DRAGON2_BOX: Box = { x0: 585, y0: 478, x1: 945, y1: 638 };
 const DRAGON_ARRIVAL_MS = 2000; // the scissor opens (and closes) in 2 s; the first opening ends when the puppets arrive
 const DRAGON_PAUSE_MS = 1000; //   CLIENT CHANGE: gap between two dragon motions (open → 1 s → close → 1 s → open …)
 const DRAGON_TEX_SPAN = 150; //   GLB units covered by one picture: smaller = bigger speckles

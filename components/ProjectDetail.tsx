@@ -86,6 +86,7 @@ import ProjectCompose from "./ProjectCompose";
 import ProjectEnvironment from "./ProjectEnvironment ";
 import ProjectCharacters from "./ProjectCharacters";
 import ProjectPerform from "./ProjectPerform";
+import ProjectInterpret from "./ProjectInterpret";
 /* "600" is loaded because the knot page's first paragraph is semibold (and the Echo Pan concept
    page's bold phrase). Without it the browser falls back to 500 (font-synthesis is off below),
    and the text would not match her reference. */
@@ -337,6 +338,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
     compose,
     environment,
       characters,
+      interpret,
        perform,
     userTesting,
     targetUser,
@@ -558,6 +560,8 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
 
 {/* PAGE 107 — PICK YOUR CHARACTERS */}
 {characters ? <ProjectCharacters /> : null}
+{/* (project eight) INTERPRET: three prompt-card decks, click any card to see it fully */}
+{interpret ? <ProjectInterpret data={interpret} /> : null}
 {/* ============================ (project eight) PERFORM: two clips, play / pause / mute ============================ */}
 {perform ? <ProjectPerform data={perform} /> : null}
       {/* ============================ (project eight) PAGE 109 — USER TESTING: hover a number, the video + texts change ============================ */}

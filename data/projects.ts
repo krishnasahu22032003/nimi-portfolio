@@ -90,6 +90,8 @@ import type { ComposeData } from "./puppetCompose";
 import { PUPPET_COMPOSE } from "./puppetCompose";
 import type { PerformData } from "./puppetPerform";
 import { PUPPET_PERFORM } from "./puppetPerform";
+import type { InterpretData } from "./puppetInterpret";
+import { PUPPET_INTERPRET } from "./puppetInterpret";
 
 export type ProjectDetailData = {
   slug: string;
@@ -146,6 +148,8 @@ export type ProjectDetailData = {
   /** "USER TESTING" page: hover a number 01–13 → the video and the observation / insight / design direction change (project eight, page 109) */
   /** Pick your characters page — 3D stick puppets */
   characters?: boolean;
+   /** "INTERPRET" page: three prompt-card decks (project eight) */
+  interpret?: InterpretData;
     /** "PERFORM" page: two clips with play / pause / mute (project eight, after Pick your characters) */
   perform?: PerformData;
   userTesting?: UserTestingData;
@@ -357,6 +361,7 @@ export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
     environment: true,
     /* Page 107 — PICK YOUR CHARACTERS */
     characters: true,
+        interpret: PUPPET_INTERPRET,
     perform: PUPPET_PERFORM,
     /* page 109 — USER TESTING (components/ProjectUserTesting.tsx + data/puppetUserTesting.ts) */
     userTesting: PUPPET_USER_TESTING,

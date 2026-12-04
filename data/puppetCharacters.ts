@@ -94,10 +94,9 @@ const SM = T + "snake-materials/";
 export const CHAR_SNAKE = {
   url: T + "snake.glb",
 
-  /* CLIENT CHANGE: the snake now sits in the bottom-right corner so that no part touches another model.
-     Clear of the small dragon (its box ends at x = 945), the hen (its box ends at y = 470) and the edges of the
-     canvas (right margin 40 px, bottom margin 50 px). The sticks may still rise above the box. */
- box: { x0: 860, y0: 455, x1: 1420, y1: 860 } as Box,
+  /* CLIENT CHANGE: same size as the other models (560 px wide, as in her original Canva layout), moved down and to the
+     right corner so it no longer touches the small dragon. Right margin 20 px, bottom margin 40 px. */
+  box: { x0: 860, y0: 455, x1: 1420, y1: 860 } as Box,
 
   /* motion */
   startDelayMs: CHAR_HOLD_MS, //  starts 3 s after arrival — the moment the stick puppets start to move
