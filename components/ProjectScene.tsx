@@ -9,8 +9,8 @@
  *
  * 3D (three.js, loaded only when this page mounts)
  *   · ONE file: magnet_final_.glb holds the cloud, rod, wooden ball, the 4 cloud magnets and all 8 elements.
- *   · the cloud turns on its rod: front → back (shows its 2 back magnets) → front (shows its 2 front magnets).
- *     Plays ONCE when page 111 appears.
+ *   · the WHOLE mobile (cloud + rod + wooden ball) turns together: front → back (shows its 2 back magnets) →
+ *     front (shows its 2 front magnets). Plays ONCE when page 111 appears.
  *   · the elements float very gently, grow slightly on hover.
  *   · click an element → it flies to the SELECTED magnet and snaps on. Click an attached element → it goes home.
  *     Click a magnet ring → select that point. Click a different element on a full point → it replaces it.
@@ -31,22 +31,23 @@ const COLOR_RING = 0xd98a1b; // the ring that marks the selected magnet
 
 /* her Canva page is 1440 × 900; the phone layout is a 720 × 900 board.
    S = how many design-px one model unit (≈ 1 mm of the real cloud) is worth → the cloud's size.
+   cloudBottom = y of the cloud's bottom edge (design px from the top): a SMALLER number moves cloud + stick UP.
    centers = where each element rests (centre of the element, design px, y measured from the top). */
 type Pt = [number, number];
 type Design = { W: number; H: number; S: number; cloudX: number; cloudBottom: number; centers: Record<string, Pt> };
 const DESIGN: { desktop: Design; compact: Design } = {
   desktop: {
-    W: 1440, H: 900, S: 31, cloudX: 716, cloudBottom: 692,
+    W: 1440, H: 900, S: 31, cloudX: 716, cloudBottom: 610, // was 692: the whole cloud + stick sits 82 px higher
     centers: {
-      sun: [205, 468], moon: [405, 470], "thunder-1": [170, 720], "thunder-2": [395, 715],
+      sun: [205, 468], moon: [385, 470], "thunder-1": [170, 720], "thunder-2": [395, 715],
       "star-big": [1105, 475], "star-small": [1330, 498], bird: [1055, 720], drop: [1295, 715],
     },
   },
   compact: {
-    W: 720, H: 900, S: 18, cloudX: 360, cloudBottom: 440,
+    W: 720, H: 900, S: 18, cloudX: 360, cloudBottom: 400,
     centers: {
-      sun: [100, 610], moon: [245, 610], "star-big": [410, 610], "star-small": [600, 610],
-      "thunder-1": [100, 775], "thunder-2": [240, 775], bird: [410, 775], drop: [600, 775],
+      sun: [100, 640], moon: [245, 640], "star-big": [410, 640], "star-small": [600, 640],
+      "thunder-1": [100, 790], "thunder-2": [240, 790], bird: [410, 790], drop: [600, 790],
     },
   },
 };
@@ -84,7 +85,7 @@ const ELEMENTS: ElDef[] = [
   { id: "thunder-1", mesh: "thunder (1) (1)", magnet: "Body279", tex: "thunder", fallback: "#E9C646" },
   { id: "thunder-2", mesh: "thunder (2)", magnet: "Body278", tex: "thunder", fallback: "#E9C646" },
   { id: "bird", mesh: "Body247", magnet: "Body27", tex: "bird", fallback: "#E8A9B8" },
-  { id: "drop", mesh: "waterdrop", fallback: "#4DB3E6" }, // no photo: plain blue plastic
+  { id: "drop", mesh: "waterdrop", tex: "drop", fallback: "#4DB3E6" },
 ];
 
 /* ------------------------------ types / helpers ------------------------------ */
@@ -232,12 +233,39 @@ export default function ProjectScene({ data }: { data: SceneData }) {
           }
           g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
         };
-        const paint = (mesh: T.Mesh, color: string, url?: string) => {
-          const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0 });
+        /* sphere projection for the wooden ball (poles on the rod's axis, so the pinch is hidden by the rod).
+           The photo is mirrored once around the equator, so there is no visible seam. */
+        const sphereUV = (mesh: T.Mesh) => {
+          const src = mesh.geometry as T.BufferGeometry;
+          const g = src.index ? src.toNonIndexed() : src; // un-shared vertices, so the wrap-around seam can be fixed per triangle
+          if (g !== src) {
+            src.dispose();
+            mesh.geometry = g;
+          }
+          g.computeBoundingBox();
+          const b = g.boundingBox as T.Box3;
+          const cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2, cz = (b.min.z + b.max.z) / 2;
+          const pos = g.getAttribute("position");
+          const uv = new Float32Array(pos.count * 2);
+          for (let i = 0; i < pos.count; i++) {
+            const dx = pos.getX(i) - cx, dy = pos.getY(i) - cy, dz = pos.getZ(i) - cz;
+            const len = Math.hypot(dx, dy, dz) || 1;
+            uv[i * 2] = (Math.atan2(dy, dx) / (2 * Math.PI) + 0.5) * 2;
+            uv[i * 2 + 1] = Math.acos(Math.min(1, Math.max(-1, dz / len))) / Math.PI;
+          }
+          for (let t = 0; t + 2 < pos.count; t += 3) {
+            const mx = Math.max(uv[t * 2], uv[(t + 1) * 2], uv[(t + 2) * 2]);
+            for (let j = 0; j < 3; j++) if (mx - uv[(t + j) * 2] > 1) uv[(t + j) * 2] += 2; // triangle crosses the seam
+          }
+          g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        };
+        const paint = (mesh: T.Mesh, color: string, url?: string, kind: "planar" | "sphere" = "planar", roughness = 0.78) => {
+          const mat = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
           materials.push(mat);
           mesh.material = mat;
           if (!url) return;
-          planarUV(mesh);
+          if (kind === "sphere") sphereUV(mesh);
+          else planarUV(mesh);
           const apply = (tx: T.Texture) => {
             mat.map = tx;
             mat.color.set(0xffffff);
@@ -251,6 +279,7 @@ export default function ProjectScene({ data }: { data: SceneData }) {
               (tx: T.Texture) => {
                 tx.colorSpace = THREE.SRGBColorSpace;
                 tx.anisotropy = aniso;
+                if (kind === "sphere") tx.wrapS = THREE.MirroredRepeatWrapping;
                 texCache.set(url, tx);
                 apply(tx);
               },
@@ -274,12 +303,14 @@ export default function ProjectScene({ data }: { data: SceneData }) {
           return { m, b, c: b.getCenter(new THREE.Vector3()) };
         });
 
+        /* cloud + rod + ball + magnets all sit inside this pivot, so the WHOLE thing turns together */
         const pivot = new THREE.Group();
         pivot.position.set(cc.x, 0, cc.z);
         rig.add(pivot);
         pivot.updateMatrixWorld(true);
         [cloud, rod, ball, ...magnetInfo.map((i) => i.m)].forEach((o) => pivot.attach(o));
         paint(cloud, "#2D43A5", data.textures.cloud);
+        paint(ball, "#B07A45", data.textures.wood, "sphere", 0.5); // wooden ball: its grain is seen moving while it turns
 
         /* the rod continues up past the top of the page */
         const extLen = 0.9;
@@ -668,8 +699,8 @@ export default function ProjectScene({ data }: { data: SceneData }) {
         {/* ------------------------- card + 3D scene ------------------------- */}
         <div className="ps-scene" ref={sceneRef}>
           <svg className="ps-shadow" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <polygon points="448,0 700,0 738,414 716,424" fill="#000" fillOpacity="0.12" />
-            <polygon points="473,346 530,346 736,420 700,434" fill="#000" fillOpacity="0.08" />
+            <polygon points="448,0 700,0 738,332 716,342" fill="#000" fillOpacity="0.12" />
+            <polygon points="473,264 530,264 736,338 700,352" fill="#000" fillOpacity="0.08" />
           </svg>
 
           <canvas
@@ -728,7 +759,7 @@ const CSS = `
   --ex: 547; --ey: 231;          /* …its position */
   --fx: 1166; --fy: 90; --fs: .532; /* …where it settles on page 111 (box 184 × 258) */
   --lx: 547; --ly: 184;          /* "For example:" */
-  --flx: 716; --fly: 742;        /* the turn-around button, centred */
+  --flx: 716; --fly: 836;        /* the turn-around button, centred (low, so it never covers attached elements) */
 }
 .ps-title { margin: 0; font-size: 18px; line-height: 30px; font-weight: 500; letter-spacing: 0; color: var(--ps-ink); }
 .ps-text  { margin: 0; font-size: 16px; line-height: 26px; font-weight: 400; letter-spacing: 0; color: var(--ps-ink); text-align: left; }
@@ -805,7 +836,7 @@ const CSS = `
 @media (max-width: 1099.98px), (max-height: 639.98px) {
   .ps-page {
     --sw: min(calc(100cqw - 32px), 34rem); --u: calc(var(--sw) / 720);
-    --cw: 300; --ch: 420; --ex: 210; --ey: 230; --fx: 590; --fy: 24; --fs: .3667; --lx: 210; --ly: 188; --flx: 360; --fly: 468;
+    --cw: 300; --ch: 420; --ex: 210; --ey: 230; --fx: 590; --fy: 24; --fs: .3667; --lx: 210; --ly: 188; --flx: 360; --fly: 505;
     scroll-snap-align: none; scroll-snap-stop: normal; padding: var(--header-h) 16px 64px;
   }
   .ps-frame { width: var(--sw); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
