@@ -92,6 +92,8 @@ import type { PerformData } from "./puppetPerform";
 import { PUPPET_PERFORM } from "./puppetPerform";
 import type { InterpretData } from "./puppetInterpret";
 import { PUPPET_INTERPRET } from "./puppetInterpret";
+import type { SceneData } from "./puppetScene";        // ← ADD
+import { PUPPET_SCENE } from "./puppetScene";          // ← ADD
 
 export type ProjectDetailData = {
   slug: string;
@@ -150,6 +152,8 @@ export type ProjectDetailData = {
   characters?: boolean;
    /** "INTERPRET" page: three prompt-card decks (project eight) */
   interpret?: InterpretData;
+    /** pages 110–111: "For example" card → "Change the scene" (3D cloud + magnetic elements) */
+  scene?: SceneData;
     /** "PERFORM" page: two clips with play / pause / mute (project eight, after Pick your characters) */
   perform?: PerformData;
   userTesting?: UserTestingData;
@@ -158,6 +162,7 @@ export type ProjectDetailData = {
   whyPuppet?: WhyData;
   /** "ITERATIONS & PROTOTYPES": six sticky-stacking colour cards (project eight) */
   iterations?: IterationsData;
+  
   endPage?: EndData;
   story?: {
     heading: string[]; // 16 · Medium · #000 — one string per line
@@ -362,6 +367,7 @@ export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
     /* Page 107 — PICK YOUR CHARACTERS */
     characters: true,
         interpret: PUPPET_INTERPRET,
+         scene: PUPPET_SCENE,   
     perform: PUPPET_PERFORM,
     /* page 109 — USER TESTING (components/ProjectUserTesting.tsx + data/puppetUserTesting.ts) */
     userTesting: PUPPET_USER_TESTING,
