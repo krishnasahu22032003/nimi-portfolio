@@ -63,7 +63,9 @@ const INTRO_DELAY_MS = 900; // after page 111 starts
 const INTRO_TURN_MS = 1500; // each half-turn of the intro
 const INTRO_HOLD_MS = 600; // pause on the back side
 const MAGNET_T = 0.001; // magnet thickness in model space (0.1 unit)
-
+/* the ring that marks a magnetic point, and the invisible click area around it (model-space: 0.01 = 1 unit ≈ 31 design px) */
+const RING_R = 0.0078; // ring radius. It was 0.0105, so it is about 25% smaller. Lower number = smaller circle.
+const HIT_R = 0.0095; // click area, a little bigger than the ring (was 0.0125)
 /* underline under the instruction line: distance from the text's bottom edge to the bottom of the underline strip
    (design px). More negative = the line sits lower. Same idea as INTRO_UL_OFFSET in Fabrication. */
 const UL_OFFSET = -12;
@@ -336,7 +338,7 @@ export default function ProjectScene({ data }: { data: SceneData }) {
           const pos = new THREE.Vector3(s.c.x - cc.x, s.c.y, outer + (sign * MAGNET_T) / 2 - cc.z);
 
           const ring = new THREE.Mesh(
-            new THREE.RingGeometry(0.0105, 0.0114, 48),
+            new THREE.RingGeometry(RING_R, RING_R + 0.0008, 48),
             new THREE.MeshBasicMaterial({ color: COLOR_RING, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: THREE.DoubleSide })
           );
           ring.position.set(pos.x, pos.y, outer + sign * 0.0002 - cc.z);
@@ -345,7 +347,7 @@ export default function ProjectScene({ data }: { data: SceneData }) {
           ring.visible = false;
 
           const hit = new THREE.Mesh(
-            new THREE.CircleGeometry(0.0125, 24),
+            new THREE.CircleGeometry(HIT_R, 24),
             new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
           );
           hit.position.set(pos.x, pos.y, outer + sign * 0.0003 - cc.z);

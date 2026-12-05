@@ -49,7 +49,7 @@ export const PUPPET_SCENE: SceneData = {
   instruction: "Click an element to attach it to the cloud. Select another to replace it.",
   flip: { toBack: "Turn the cloud around", toFront: "Turn the cloud back" },
 
-  model: `${DIR}/magnet_final_.glb`,
+  model: `${DIR}/scene.glb`,
   textures: {
     cloud: `${DIR}/cloud.jpg`,
     sun: `${DIR}/sun__thunder.jpg`,
