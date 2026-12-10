@@ -44,6 +44,7 @@ import {
 } from "../data/puppetCharacters";
 import type { Box } from "../data/puppetCharacters";
 import { DRAGON_BAR_ORDER, DRAGON_FRAMES } from "../data/dragonMechanism";
+import HowItWorksNav from "./HowItWorksNav";
 
 /* ------------------------------ TUNING (artboard px, 1440 × 900) ------------------------------ */
 const NUM_X = 108; //   "3."
@@ -1281,6 +1282,7 @@ export default function ProjectCharacters() {
       })}
     >
       <div className="pc-stage">
+        <HowItWorksNav active="interpret" />
         <h2 className="pc-head pc-r">
           <span className="pc-head-n">{CHAR_TEXT.number}</span>
           <span className="pc-head-t">{CHAR_TEXT.title}</span>

@@ -27,7 +27,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type * as ThreeNS from "three";
 import { BUILD_LOOSE, BUILD_MODEL_URL, BUILD_POSES, BUILD_STEPS, BUILD_TEXT } from "../data/PuppetBuild ";
-import HowItWorksTimeline from "./HowItWorksTimeline";
+import HowItWorksNav from "./HowItWorksNav"
 /* ------------------------------ TUNING (artboard px, 1440 × 900) ------------------------------ */
 const CANVAS_TOP = 226; // canvas covers the page from here to the bottom edge
 const CANVAS_BOTTOM = 900;
@@ -637,7 +637,7 @@ export default function ProjectBuild() {
     >
       <div className="hw-stage">
         <h2 className="hw-title hw-r">{BUILD_TEXT.title}</h2>
-        <HowItWorksTimeline active="build" />
+       <HowItWorksNav active="build" />
         <p className="hw-step hw-r">{BUILD_TEXT.step}</p>
 
         {/* hint with the hand-drawn orange underline (same recipe as FABRICATION: the text hugs its own box,

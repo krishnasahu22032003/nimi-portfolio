@@ -23,6 +23,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { InterpretData } from "../data/puppetInterpret";
+import HowItWorksNav from "./HowItWorksNav";
 
 /* ------------------------------ TUNING ------------------------------ */
 const COLOR_INK = "#000";
@@ -128,6 +129,7 @@ export default function ProjectInterpret({ data }: { data: InterpretData }) {
       })}
     >
       <div className="pi-stage">
+        <HowItWorksNav active="interpret" stack="tablet" />
         <h2 className="pi-title pi-abs pi-r" style={at(GEO.title.x, GEO.title.y, { "--d": 0 })}>
           {data.heading}
         </h2>

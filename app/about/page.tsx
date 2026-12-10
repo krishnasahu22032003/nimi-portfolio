@@ -1,11 +1,8 @@
-import React from 'react'
+import type { Metadata } from "next";
+import AboutPage from "../../components/AboutPage";
 
-type Props = {}
+export const metadata: Metadata = { title: "About — Nimi" };
 
-const page = (props: Props) => {
-  return (
-    <div>page</div>
-  )
+export default function Page() {
+  return <AboutPage />;
 }
-
-export default page

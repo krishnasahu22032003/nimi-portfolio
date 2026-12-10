@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import VideoPlayer from "./VideoPlayer";
 import type { PerformData } from "../data/puppetPerform";
+import HowItWorksNav from "./HowItWorksNav";
 
 /* ------------------------------ TUNING ------------------------------ */
 const COLOR_INK = "#000";
@@ -97,6 +98,7 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
     >
       {/* =============================== DESKTOP (her 1440 × 900 page) =============================== */}
       <div className="pf-stage">
+        <HowItWorksNav active="perform" stack="tablet" />
         <h2 className="pf-title pf-abs pf-r" style={at(GEO.title.x, GEO.title.y, { "--d": 0 })}>
           {data.heading}
         </h2>
@@ -138,6 +140,7 @@ export default function ProjectPerform({ data }: { data: PerformData }) {
 
       {/* =============================== STACKED (small screens) =============================== */}
       <div className="pf-m">
+        <HowItWorksNav active="perform" stack="tablet" />
         <h2 className="pf-title">{data.heading}</h2>
         <p className="pf-text">{Text}</p>
 

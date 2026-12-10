@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type * as T from "three";
 import type { SceneData } from "../data/puppetScene";
+import HowItWorksNav from "./HowItWorksNav";
 
 /* ------------------------------ TUNING ------------------------------ */
 const COLOR_INK = "#000";
@@ -369,7 +370,10 @@ export default function ProjectScene({ data }: { data: SceneData }) {
         ELEMENTS.forEach((def, idx) => {
           const body = byName.get(norm(def.mesh));
           if (!body) {
-            console.warn("[ProjectScene] element not found in the model:", def.mesh);
+          console.warn(
+  "[ProjectScene] element not found in the model:", def.mesh,
+  "\nAvailable names:", [...byName.keys()].join(" | ")
+);
             return;
           }
           const mag = def.magnet ? byName.get(norm(def.magnet)) : undefined;
@@ -672,6 +676,7 @@ export default function ProjectScene({ data }: { data: SceneData }) {
       <div className="ps-frame">
         {/* ------------------------- page 111 text ------------------------- */}
         <div className="ps-copy">
+          <HowItWorksNav active="interpret" stack="tablet" show={phase === "scene"} />
           <h2 className="ps-title ps-abs ps-r" style={at(90, 89, { "--d": 0 })}>
             {data.heading}
           </h2>

@@ -25,7 +25,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import HowItWorksTimeline from "./HowItWorksTimeline";
+import HowItWorksNav from "./HowItWorksNav";
 import type { ComposeData } from "../data/puppetCompose";
 
 /* ------------------------------ TUNING ------------------------------ */
@@ -111,7 +111,7 @@ export default function ProjectCompose({ data }: { data: ComposeData }) {
       aria-label="How it works — Compose"
       style={cssVars({ "--cw": CARD_W, "--ch": CARD_H, "--orange": COLOR_ORANGE, "--lift": HOVER_LIFT, "--hs": HOVER_SCALE })}
     >
-      <HowItWorksTimeline active="compose" />
+      <HowItWorksNav active="compose" />
 
       {/* ---------------- text ---------------- */}
       <p className="cmp-abs cmp-kicker" style={cssVars({ "--x": POS.kicker.x, "--y": POS.kicker.y })}>

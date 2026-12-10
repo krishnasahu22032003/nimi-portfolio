@@ -1,0 +1,192 @@
+"use client";
+/* Contact page · Canva page 136 (numbers are Canva px on 1440 × 900) */
+/* eslint-disable @next/next/no-img-element */
+import { Familjen_Grotesk } from "next/font/google";
+import { useEffect, useRef } from "react";
+
+const font = Familjen_Grotesk({ subsets: ["latin"], weight: ["500", "600"], display: "swap" });
+
+const EMAIL = "work.nimidesai@gmail.com";
+const PHONE = "+919909983363";
+const INSTAGRAM = "https://www.instagram.com/nimi.desaii?dmpr=MTEwb2QyYXdmeXVzNg%3D%3D&utm_source=qr";
+
+/* ───── TUNING ───── */
+const START_DELAY = 1400; // ms the painting stays still before they lift off
+const TAKE_OFF = 4.5; //     seconds to reach their flying area
+const SPEED = 1; //          wandering speed (0.5 = calmer)
+
+/* x, y, w, h, hinge = where each butterfly sits in the painting (%).
+   to / m = where it flies on desktop / phone (share of the page). flap = wing beats per second. */
+const FLIES = [
+  { x: 2.94, y: 0.05, w: 6.83, h: 12.21, hinge: 44, to: [0.1, 0.17], m: [0.12, 0.14], flap: 3.4 },
+  { x: 37.24, y: 0.05, w: 7.38, h: 13.97, hinge: 46, to: [0.64, 0.12], m: [0.82, 0.12], flap: 3.1 },
+  { x: 60.91, y: 1.06, w: 22.33, h: 25.33, hinge: 44, to: [0.85, 0.22], m: [0.72, 0.21], flap: 2.0 },
+  { x: 22.1, y: 2.55, w: 9.22, h: 14.82, hinge: 50, to: [0.18, 0.88], m: [0.14, 0.9], flap: 3.0 },
+  { x: 3.96, y: 12.37, w: 21.82, h: 24.06, hinge: 49, to: [0.13, 0.4], m: [0.3, 0.19], flap: 2.3 },
+  { x: 63.03, y: 26.55, w: 21.98, h: 33.14, hinge: 45, to: [0.86, 0.6], m: [0.76, 0.84], flap: 1.8 },
+  { x: 10.01, y: 47.32, w: 22.57, h: 25.44, hinge: 31, to: [0.14, 0.68], m: [0.3, 0.84], flap: 2.1 },
+];
+
+export default function ContactPage() {
+  const page = useRef<HTMLElement>(null);
+  const art = useRef<HTMLDivElement>(null);
+  const flies = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    const root = page.current;
+    const box = art.current;
+    if (!root || !box) return;
+
+    let raf = 0;
+    let timer = 0;
+    let visible = false;
+    let flying = false;
+    let t = 0;
+    let last = 0;
+    const phase = FLIES.map(() => 0);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const draw = (dt: number) => {
+      const R = root.getBoundingClientRect();
+      const A = box.getBoundingClientRect();
+      const phone = R.width <= 820;
+
+      FLIES.forEach((f, i) => {
+        const el = flies.current[i];
+        if (!el) return;
+        const w = (f.w / 100) * A.width;
+        const h = (f.h / 100) * A.height;
+        const hx = A.left - R.left + (f.x / 100) * A.width;
+        const hy = A.top - R.top + (f.y / 100) * A.height;
+
+        const k = Math.min(Math.max((t - i * 0.35) / TAKE_OFF, 0), 1); // they leave one after another
+        const e = k * k * (3 - 2 * k);
+        const s = t * SPEED;
+        const p = i * 1.9;
+        const [ax, ay] = phone ? f.m : f.to;
+        const rx = R.width * (phone ? 0.07 : 0.045);
+        const ry = R.height * (phone ? 0.025 : 0.06);
+        /* two uneven waves each way, so no path repeats in an obvious loop */
+        const tx = ax * R.width - w / 2 + rx * (Math.sin(s * (0.31 + i * 0.023) + p) + 0.4 * Math.sin(s * 0.83 + p * 2));
+        const ty = ay * R.height - h / 2 + ry * (Math.sin(s * (0.47 + i * 0.017) + p * 3) + 0.35 * Math.sin(s * 1.21 + p));
+
+        phase[i] += dt * f.flap * Math.PI * 2;
+        const bob = Math.sin(phase[i]) * h * 0.025 * e;
+        const x = hx + (tx - hx) * e;
+        const y = hy + (ty - hy) * e - Math.sin(Math.PI * e) * 40 + bob;
+
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+        el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${1 - 0.15 * e})`;
+
+        /* only the wings fold; the body never turns */
+        const glide = 0.7 + 0.3 * Math.sin(s * 0.6 + p);
+        const fold = 1 - Math.min(k * 4, 1) * 0.62 * glide * (0.5 - 0.5 * Math.cos(phase[i]));
+        el.querySelectorAll<HTMLElement>(".ct-wing").forEach((wing) => (wing.style.transform = `scaleX(${fold})`));
+      });
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      t += dt;
+      draw(dt);
+      raf = requestAnimationFrame(tick);
+    };
+
+    const run = () => {
+      cancelAnimationFrame(raf);
+      if (!visible || !flying) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+
+    draw(0);
+    const ro = new ResizeObserver(() => draw(0));
+    ro.observe(root);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.intersectionRatio >= 0.5;
+        window.clearTimeout(timer);
+        if (visible && !flying && !reduce) {
+          timer = window.setTimeout(() => {
+            flying = true;
+            root.classList.add("is-flying");
+            run();
+          }, START_DELAY);
+        } else run();
+      },
+      { threshold: [0, 0.5] }
+    );
+    io.observe(root);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      io.disconnect();
+      ro.disconnect();
+    };
+  }, []);
+
+  return (
+    <main ref={page} className={`ct ${font.className}`}>
+      <div className="ct-stage">
+        <h1>Contact</h1>
+        <div ref={art} className="ct-art" role="img" aria-label="Nimi’s childhood crayon painting of butterflies, flowers and caterpillars, 2010">
+          <img src="/contact/painting-clean.jpg" alt="" />
+          <img src="/contact/painting.jpg" alt="" className="ct-original" />
+        </div>
+        <nav aria-label="Contact links">
+          <a href={`mailto:${EMAIL}`}>Email</a>
+          <a href={`tel:${PHONE}`}>Phone</a>
+          <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Instagram</a>
+        </nav>
+      </div>
+
+      {FLIES.map((f, i) => (
+        <div key={i} ref={(el) => { flies.current[i] = el; }} className="ct-fly" aria-hidden="true">
+          {(["left", "right"] as const).map((side) => (
+            <img
+              key={side}
+              className="ct-wing"
+              src={`/contact/b${i + 1}-wings.webp`}
+              alt=""
+              style={{
+                transformOrigin: `${f.hinge}% 50%`,
+                clipPath: side === "left" ? `inset(0 ${100 - f.hinge}% 0 0)` : `inset(0 0 0 ${f.hinge}%)`,
+              }}
+            />
+          ))}
+          <img src={`/contact/b${i + 1}-body.webp`} alt="" />
+        </div>
+      ))}
+      <style>{CSS}</style>
+    </main>
+  );
+}
+
+const CSS = `
+.ct { position: relative; overflow: hidden; height: 100svh; min-height: 560px; background: #fff; display: grid; place-items: center; }
+.ct-stage { --u: min(100vw / 1440, 100svh / 900); position: relative; width: calc(1440 * var(--u)); height: calc(900 * var(--u)); }
+.ct h1 { position: absolute; margin: 0; left: calc(409 * var(--u)); top: calc(145 * var(--u)); font-size: calc(56 * var(--u)); line-height: calc(78 * var(--u)); font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(0,0,0,.2); }
+.ct-art { position: absolute; left: calc(409 * var(--u)); top: calc(256 * var(--u)); width: calc(621 * var(--u)); aspect-ratio: 2548 / 1883; }
+.ct-art img, .ct-fly img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+.ct-original { transition: opacity .5s ease; }
+.is-flying .ct-original { opacity: 0; }
+.ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(621 * var(--u)); top: calc(728 * var(--u)); display: flex; gap: calc(45 * var(--u)); z-index: 2; }
+.ct a { font-size: max(14px, calc(22 * var(--u))); line-height: calc(28 * var(--u)); font-weight: 500; color: #000; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
+.ct a:last-child { margin-left: auto; }
+.ct a:hover { opacity: .6; }
+.ct a:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+.ct-fly { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; opacity: 0; will-change: transform; }
+.is-flying .ct-fly { opacity: 1; }
+
+@media (max-width: 820px) {
+  .ct-stage { width: 100%; height: auto; padding: 0 24px; box-sizing: border-box; }
+  .ct h1, .ct-art, .ct nav { position: relative; left: 0; top: 0; width: 100%; }
+  .ct h1 { font-size: 34px; line-height: 44px; margin-bottom: 24px; }
+  .ct nav { gap: 28px; margin-top: 8px; }
+  .ct a { font-size: 15px; line-height: 44px; }
+}
+`;
