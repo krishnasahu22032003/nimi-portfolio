@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 const font = Familjen_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
 
 /* ───────── EDIT HERE ───────── */
-const RESUME_URL = "PASTE_YOUR_GOOGLE_DRIVE_LINK_HERE";
+const RESUME_URL = "https://drive.google.com/file/d/1hKRCkrOUDv4mR9JUTTJZ6xFIJ9-UQMAH/view?usp=drivesdk";
 const TITLE_GAP = 32; //   heading → image: the same for every topic
 const TOPIC_GAP = 200; //  end of one topic → next heading
 const SLIDE_MS = 950; //   speed of the page slide
