@@ -14,9 +14,9 @@ const TOPIC_GAP = 200; //  end of one topic → next heading
 const SLIDE_MS = 950; //   speed of the page slide
 
 const INTRO = [
-  ["I'm an industrial designer who enjoys making things, but is just as curious", "about the thinking behind them. A graduate from Srishti Manipal Institute of", "Art, Design and Technology with an undergraduate degree in Industrial Arts", "and Design Practices. My work focuses on furniture and object design,", "moving between research, concept development, material exploration and", "making."],
-  ["Beyond the product itself, I'm interested in how creative projects find their", "direction, how ideas develop and how different disciplines come together.", "Creative strategy, creative direction and design management are areas I'd", "like to explore further."],
-  ["I'm drawn to projects that use culture and entertainment to influence", "behaviour and create shared experiences. I particularly enjoy immersive", "experiences and quirky, whimsical details that make people curious, invite", "participation and give them something to remember."],
+  ["I'm an industrial designer who enjoys making things, but is just as", "curious about the thinking behind them. A graduate from Srishti", "Manipal Institute of Art, Design and Technology with an", "undergraduate degree in Industrial Arts and Design Practices. My", "work focuses on furniture and object design, moving between", "research, concept development, material exploration and making."],
+  ["Beyond the product itself, I'm interested in how creative projects", "find their direction, how ideas develop and how different", "disciplines come together. Creative strategy, creative direction", "and design management are areas I'd like to explore further."],
+  ["I'm drawn to projects that use culture and entertainment to", "influence behaviour and create shared experiences. I particularly", "enjoy immersive experiences and quirky, whimsical details that", "make people curious, invite participation and give them", "something to remember."],
 ];
 
 /* image: [file, x, y, width, height, alt, crop position?] */
@@ -165,16 +165,11 @@ export default function AboutPage() {
         <div className="ab-page">
           <h1 className="ab-big ab-about">About<br />Me</h1>
           <div className="ab-photo">
-            <Image src="/about/profile.jpg" alt="Portrait of Nimi" fill priority sizes="(max-width: 820px) 100vw, 32vw" />
+            <Image src="/about/profile.jpg" alt="Portrait of Nimi" fill priority sizes="(max-width: 820px) 100vw, 27vw" />
           </div>
           <h2 className="ab-big ab-hello"><span>Hello,</span><br />I&apos;m Nimi.</h2>
           <div className="ab-copy ab-intro"><Copy p={INTRO} /></div>
           <a className="ab-resume" href={RESUME_URL} target="_blank" rel="noopener noreferrer">Resume</a>
-          <button type="button" className="ab-arrow" aria-label="Go to hobbies and interests" onClick={() => slide.current(true)}>
-            <svg viewBox="0 0 18 88" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 2V85M2 76l7 9 7-9" />
-            </svg>
-          </button>
         </div>
       </section>
 
@@ -213,21 +208,18 @@ const CSS = `
 .ab-page { --u: min(100vw / 1440, 100svh / 900); position: relative; width: calc(1440 * var(--u)); height: calc(900 * var(--u));
   transform: translateY(calc(var(--p, 0) * -48px)) scale(calc(1 - var(--p, 0) * .06)); opacity: calc(1 - var(--p, 0) * .7); }
 .ab-page > * { position: absolute; }
-.ab-big { top: calc(140 * var(--u)); font-size: calc(56 * var(--u)); line-height: calc(78 * var(--u)); font-weight: 700; }
-.ab-about { left: calc(89 * var(--u)); text-transform: uppercase; letter-spacing: .2em; font-weight: 600; color: rgba(0,0,0,.2); }
-.ab-photo { left: calc(190 * var(--u)); top: calc(211 * var(--u)); width: calc(450 * var(--u)); height: calc(604 * var(--u)); }
+.ab-big { top: calc(164 * var(--u)); font-size: calc(56 * var(--u)); line-height: calc(78 * var(--u)); font-weight: 700; }
+.ab-about { left: calc(101 * var(--u)); text-transform: uppercase; letter-spacing: .2em; font-weight: 600; color: rgba(0,0,0,.2); }
+.ab-photo { left: calc(221 * var(--u)); top: calc(248 * var(--u)); width: calc(376 * var(--u)); height: calc(508 * var(--u)); }
 .ab-photo img { object-fit: cover; object-position: 50% 100%; }
-.ab-hello { left: calc(720 * var(--u)); }
+.ab-hello { left: calc(685 * var(--u)); top: calc(174 * var(--u)); line-height: calc(58 * var(--u)); }
 .ab-hello span { color: rgba(0,0,0,.2); }
 .ab-copy { font-size: calc(18.7 * var(--u)); line-height: calc(26 * var(--u)); color: #222; }
 .ab-copy p + p { margin-top: calc(26 * var(--u)); }
 .ab-copy span { display: block; white-space: nowrap; }
-.ab-intro { left: calc(720 * var(--u)); top: calc(328 * var(--u)); }
-.ab-resume { right: calc(95 * var(--u)); top: calc(787 * var(--u)); font-size: calc(18.7 * var(--u)); line-height: calc(26 * var(--u)); color: #4568dc; text-decoration: underline; text-underline-offset: 3px; }
-.ab-arrow { left: calc(1364 * var(--u)); top: calc(724 * var(--u)); width: calc(18 * var(--u)); height: calc(88 * var(--u)); padding: 0; border: 0; background: none; color: #000; cursor: pointer; }
-.ab-arrow svg { width: 100%; height: 100%; display: block; transition: transform .35s ease; }
-.ab-arrow:hover svg { transform: translateY(6px); }
-.ab-resume:focus-visible, .ab-arrow:focus-visible { outline: 2px solid #4568dc; outline-offset: 4px; }
+.ab-intro { left: calc(685 * var(--u)); top: calc(316 * var(--u)); }
+.ab-resume { right: calc(118 * var(--u)); top: calc(733 * var(--u)); font-size: calc(18.7 * var(--u)); line-height: calc(26 * var(--u)); color: #4568dc; text-decoration: underline; text-underline-offset: 3px; }
+.ab-resume:focus-visible { outline: 2px solid #4568dc; outline-offset: 4px; }
 
 /* hobbies sheet (Canva 131–135) */
 .ab-sheet { position: relative; z-index: 1; background: #fff; box-shadow: 0 -24px 60px rgba(0,0,0,.1);
@@ -250,12 +242,11 @@ const CSS = `
   .ab-page { width: auto; height: auto; transform: none; opacity: 1; padding: 112px 24px 56px; display: grid; grid-template-columns: 1fr auto; row-gap: 24px; }
   .ab-page > * { position: static; grid-column: 1 / -1; }
   .ab-big { font-size: 40px; line-height: 52px; }
-  .ab-page > .ab-photo { position: relative; width: 100%; height: auto; aspect-ratio: 450 / 604; }
+  .ab-page > .ab-photo { position: relative; width: 100%; height: auto; aspect-ratio: 376 / 508; }
   .ab-copy { font-size: 16px; line-height: 25px; }
   .ab-copy p + p { margin-top: 20px; }
   .ab-copy span { display: inline; white-space: normal; }
   .ab-page > .ab-resume { grid-column: 1; align-self: end; font-size: 16px; line-height: 44px; }
-  .ab-page > .ab-arrow { grid-column: 2; width: 18px; height: 88px; }
   .ab-sheet { padding: 64px 24px 80px; }
   .ab-lead, .ab-topic { width: auto; }
   .ab-lead p { font-size: 15px; }

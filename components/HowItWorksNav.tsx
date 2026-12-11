@@ -2,12 +2,10 @@
 
 /* components/HowItWorksNav.tsx
  *
- * BUILD · COMPOSE · INTERPRET · PERFORM — the timeline exactly as on her Canva pages 102 + 103.
- * A separate component (CSS prefix "hwn-"): the old HowItWorksTimeline is untouched.
- *
- *   · hand-drawn dots, about 20 px across: white ring = other steps · solid black = the CURRENT step
- *   · three short black dashes between the dots
- *   · Comico, uppercase names under the dots, as on Canva
+ * BUILD · COMPOSE · INTERPRET · PERFORM — the same look as the FABRICATION timeline (project 1):
+ *   · small hand-drawn dots: white ring = other steps · solid black = the CURRENT step
+ *   · thin grey line joining the dots
+ *   · Comico, 10px, uppercase names centred under the dots
  *   · click a dot or its name to go to that step · ← → move between steps · NO animation
  *
  * USE   <HowItWorksNav active="build" />                    Build, Compose, Environment, Characters  (artboard --cu / --ax / --y0)
@@ -24,27 +22,22 @@ import type { CSSProperties, KeyboardEvent } from "react";
 
 /* ------------------------------ TUNING (artboard px, 1440 × 900) ------------------------------ */
 const STEPS = [
-  { key: "build", label: "Build", dotX: 579, labelX: 584 }, //  dotX = centre of the dot · labelX = centre of the name
-  { key: "compose", label: "Compose", dotX: 674, labelX: 658 },
-  { key: "interpret", label: "Interpret", dotX: 759, labelX: 752 },
-  { key: "perform", label: "Perform", dotX: 833, labelX: 841 },
+  { key: "build", label: "Build" },
+  { key: "compose", label: "Compose" },
+  { key: "interpret", label: "Interpret" },
+  { key: "perform", label: "Perform" },
 ] as const;
 
-const DASH_X = [631, 716, 791]; // centre of each dash (between two dots)
-const DASH_W = 20;
-const DASH_H = 2.5;
+const DOT_PITCH = 100; // centre of one dot → centre of the next (same as FABRICATION)
+const CENTER_X = 720; //  the row is centred on the 1440 page
+const DOT_Y = 104; //     centre of the dots = centre of the page title line
 
-const DOT_Y = 103; //   centre of the dots
-const LABEL_Y = 129; // centre of the names
-const LABEL_SIZE = 14.5;
-const LABEL_LINE = 18;
-const DOT_BOX = 22; //  the svg box; the ring is about 20 px across inside it
-const HIT_W = 70; //    clickable width of one step (dot + name)
+const dotX = (i: number) => CENTER_X + (i - (STEPS.length - 1) / 2) * DOT_PITCH;
 
 export type HiwStep = (typeof STEPS)[number]["key"];
 export type HiwStack = "phone" | "tablet";
 
-/* ---------- the hand-drawn dots (same recipe and seeds as FABRICATION, drawn bigger) ---------- */
+/* ---------- the hand-drawn dots of FABRICATION (same code, same seeds, same size) ---------- */
 function rnd(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -72,8 +65,8 @@ function blob(seed: number, r: number, wobble: number): string {
   }
   return d + "Z";
 }
-const RINGS: string[] = Array.from({ length: 12 }, (_, i) => blob(i + 1, 9.2, 0.1));
-const FILLS: string[] = Array.from({ length: 12 }, (_, i) => blob(i + 1, 9.4, 0.1));
+const RINGS: string[] = Array.from({ length: 12 }, (_, i) => blob(i + 1, 7.4, 0.12));
+const FILLS: string[] = Array.from({ length: 12 }, (_, i) => blob(i + 1, 5.4, 0.12));
 
 const cssVars = (vars: Record<string, string | number>): CSSProperties => vars as unknown as CSSProperties;
 
@@ -117,9 +110,11 @@ export default function HowItWorksNav({
       onKeyDown={onKey}
     >
       <div className="hwn-row">
-        {DASH_X.map((x, i) => (
-          <span key={i} className="hwn-dash hwn-abs" aria-hidden="true" style={cssVars({ "--x": x, "--y": DOT_Y })} />
-        ))}
+        <span
+          className="hwn-line hwn-abs"
+          aria-hidden="true"
+          style={cssVars({ "--x": dotX(0), "--y": DOT_Y, "--w": dotX(STEPS.length - 1) - dotX(0) })}
+        />
         {STEPS.map((s, i) => (
           <button
             key={s.key}
@@ -130,7 +125,7 @@ export default function HowItWorksNav({
             aria-current={i === current ? "step" : undefined}
             aria-label={`Step ${i + 1} of ${STEPS.length}: ${s.label}`}
             onClick={() => goTo(i)}
-            style={cssVars({ "--x": s.dotX, "--y": DOT_Y, "--lx": s.labelX - s.dotX })}
+            style={cssVars({ "--x": dotX(i), "--y": DOT_Y - 15 })}
           >
             <svg className="hwn-dot" viewBox="0 0 22 22" aria-hidden="true">
               <path className="hwn-ring" d={RINGS[i % RINGS.length]} />
@@ -153,10 +148,10 @@ const stacked = (query: string, cls: string, margin: string) => `
   .hwn.${cls} { display: block; margin: ${margin}; }
   .hwn.${cls} .hwn-row { display: flex; justify-content: space-between; }
   .hwn.${cls} .hwn-abs { position: static; }
-  .hwn.${cls} .hwn-dash { display: none; }
+  .hwn.${cls} .hwn-line { display: none; }
   .hwn.${cls} .hwn-step { flex: 1; width: auto; height: auto; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .hwn.${cls} .hwn-step::before { display: none; }
-  .hwn.${cls} .hwn-dot { position: static; width: 22px; height: 22px; }
+  .hwn.${cls} .hwn-dot { position: static; width: 21px; height: 22px; }
   .hwn.${cls} .hwn-label { position: static; transform: none; font-size: 10px; line-height: 12px; text-align: center; }
 }`;
 
@@ -180,11 +175,8 @@ const CSS = `
   top: calc(var(--y0, 0px) + var(--y, 0) * var(--k));
 }
 
-/* the three short dashes between the dots */
-.hwn-dash {
-  z-index: 4; width: calc(${DASH_W} * var(--k)); height: max(1.5px, calc(${DASH_H} * var(--k)));
-  background: #000; border-radius: 2px; transform: translate(-50%, -50%); pointer-events: none;
-}
+/* the grey timeline line, behind the dots */
+.hwn-line { z-index: 3; width: calc(var(--w) * var(--k)); height: 1px; background: #d6d6d6; pointer-events: none; }
 
 /* one step = a zero-size button at the dot's centre; the dot and the name hang off it */
 .hwn-step {
@@ -192,24 +184,22 @@ const CSS = `
   -webkit-tap-highlight-color: transparent;
 }
 .hwn-step::before { /* hit area: the dot AND its name */
-  content: ""; position: absolute;
-  left: calc((var(--lx) - ${HIT_W / 2}) * var(--k)); top: calc(-14 * var(--k));
-  width: calc(${HIT_W} * var(--k)); height: calc(56 * var(--k));
+  content: ""; position: absolute; left: calc(-35 * var(--k)); top: calc(-8 * var(--k)); width: calc(70 * var(--k)); height: calc(56 * var(--k));
 }
 .hwn-dot {
-  position: absolute; left: calc(${-DOT_BOX / 2} * var(--k)); top: calc(${-DOT_BOX / 2} * var(--k));
-  width: calc(${DOT_BOX} * var(--k)); height: calc(${DOT_BOX} * var(--k)); display: block; overflow: visible; border-radius: 50%;
+  position: absolute; left: calc(-10.5 * var(--k)); top: calc(4 * var(--k));
+  width: calc(21 * var(--k)); height: calc(22 * var(--k)); display: block; overflow: visible; border-radius: 50%;
 }
-.hwn-ring { fill: #fff; stroke: #000; stroke-width: 1.1; }
+.hwn-ring { fill: #fff; stroke: #000; stroke-width: 1.15; }
 .hwn-fill { fill: #000; }
 .hwn-step .hwn-fill { display: none; }
 .hwn-step.is-on .hwn-ring { display: none; } /* current step = solid black dot */
 .hwn-step.is-on .hwn-fill { display: block; }
 .hwn-label {
-  position: absolute; left: calc(var(--lx) * var(--k)); top: calc(${LABEL_Y - DOT_Y - LABEL_LINE / 2} * var(--k));
+  position: absolute; left: 0; top: calc(34 * var(--k));
   transform: translateX(-50%); white-space: nowrap; color: #000;
   font-family: "Comico", "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
-  font-size: max(10px, calc(${LABEL_SIZE} * var(--k))); line-height: calc(${LABEL_LINE} * var(--k));
+  font-size: max(10px, calc(10 * var(--k))); line-height: calc(14 * var(--k));
   font-weight: 400; font-synthesis: none; letter-spacing: .02em; text-transform: uppercase;
 }
 .hwn-step:focus-visible { outline: none; }

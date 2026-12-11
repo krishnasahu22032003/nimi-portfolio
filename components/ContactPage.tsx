@@ -174,8 +174,8 @@ const CSS = `
 .ct-art img, .ct-fly img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
 .ct-original { transition: opacity .5s ease; }
 .is-flying .ct-original { opacity: 0; }
-.ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(621 * var(--u)); top: calc(728 * var(--u)); display: flex; gap: calc(45 * var(--u)); z-index: 2; }
-.ct a { font-size: max(14px, calc(22 * var(--u))); line-height: calc(28 * var(--u)); font-weight: 500; color: #000; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
+.ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(621 * var(--u)); top: calc(728 * var(--u)); display: flex; gap: calc(32 * var(--u)); z-index: 2; }
+.ct a { font-size: 14px; line-height: 28px; font-weight: 500; color: #000; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
 .ct a:last-child { margin-left: auto; }
 .ct a:hover { opacity: .6; }
 .ct a:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
@@ -186,7 +186,7 @@ const CSS = `
   .ct-stage { width: 100%; height: auto; padding: 0 24px; box-sizing: border-box; }
   .ct h1, .ct-art, .ct nav { position: relative; left: 0; top: 0; width: 100%; }
   .ct h1 { font-size: 34px; line-height: 44px; margin-bottom: 24px; }
-  .ct nav { gap: 28px; margin-top: 8px; }
-  .ct a { font-size: 15px; line-height: 44px; }
+  .ct nav { gap: 32px; margin-top: 8px; }
+  .ct a { line-height: 44px; }
 }
 `;

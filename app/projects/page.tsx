@@ -28,7 +28,10 @@ const seedImg = (seed: string, o: "v" | "h") =>
 const LOCAL_IMAGES: Record<string, string> = {
   one: "/projects/project-one.jpg",
   two:"/projects/project-two.png",
+  three:"/projects/project-three.png",
   four: "/projects/project-four.png",
+  five:"projects/project-five.png",
+  seven:"projects/project-seven.png",
   eight:"/projects/project-eight.png",
 };
 

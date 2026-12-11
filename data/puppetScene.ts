@@ -12,7 +12,7 @@ export type SceneData = {
   /** page 110 */
   exampleLabel: string;
   card: { src: string; alt: string };
-  /** how long page 110 stays before it turns into page 111 (her Canva note: 2 seconds) */
+  /** how long page 110 stays before it turns into page 111, in ms (1000 = 1 second) */
   holdMs: number;
   /** page 111 */
   heading: string;
@@ -37,7 +37,7 @@ export const PUPPET_SCENE: SceneData = {
     src: "/projects/puppet-theatre/interpret/happens-1.jpg",
     alt: "Happens card: Suddenly, the weather changed. Hint: Sunny, night, thunder, rain, stars.",
   },
-  holdMs: 2000,
+  holdMs: 1000, // was 2000
 
   heading: "Change the scene.",
   paragraph: [
