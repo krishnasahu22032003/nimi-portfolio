@@ -4,11 +4,11 @@
  * Project eight — page 3 "KEY FEATURES".
  * Pinned section: vertical scroll moves the row of cards sideways (1px scroll = 1px movement, eased).
  *
- * NEW in this version (client feedback):
- *   1. The dotted rule is drawn PER CARD: it starts at the card's dot and ends at the card's right edge.
- *      Nothing is drawn in the gap between cards. Real round dots (no solid line, no dashes).
- *   2. PARALLAX (as on icomat.co.uk): while the row moves, the photo inside each frame drifts
- *      slightly left / right. The frame itself does not change size.
+ * 1. The dotted rule is drawn PER CARD: it starts at the card's dot and ends at the card's right edge.
+ *    Nothing is drawn in the gap between cards. Real round dots (no solid line, no dashes).
+ * 2. PARALLAX (as on icomat.co.uk): while the row moves, the photo inside each frame glides
+ *    left / right in the SAME direction as the scroll. The frame itself does not change size.
+ *    (PARALLAX_DIR below flips the direction if needed.)
  *
  * Phones (≤820px): no pinning, no parallax. The row scrolls sideways by swipe, one card snaps at a time.
  */
@@ -34,6 +34,15 @@ const EASE = 0.14; // how softly the row follows the scroll (1 = no smoothing)
 /* parallax: the photo is drawn PARALLAX × the frame's width.
    1.18 → the photo can drift ±9% of the frame width. Raise to 1.24 for a stronger effect. */
 const PARALLAX = 1.18;
+/* DIRECTION — 1  = the photo moves the SAME way as the scroll (row goes left → photo glides left inside its frame)
+               -1 = the photo moves AGAINST the row (old behaviour). */
+const PARALLAX_DIR = 1;
+/* TILT — as in her reference video the photo also rotates a little while the row moves.
+   ROT_MAX = the biggest tilt in degrees (0 = no tilt). ROT_VEL = row speed (px / s) that gives the full tilt.
+   The photo is scaled up automatically while it tilts, so no empty corners ever show inside the frame. */
+const ROT_MAX = 2;
+const ROT_VEL = 1400;
+const ROT_EASE = 0.12; // how softly the tilt follows the speed and settles back to 0
 
 /* dotted rule */
 const DOT_SIZE = 2; // artboard px, diameter of each dot
@@ -85,6 +94,10 @@ export default function ProjectFeatures({ data }: { data: FeaturesData }) {
     let raf = 0;
     let lefts: number[] = [];
     let widths: number[] = [];
+    let heights: number[] = [];
+    let tilt = 0; // current photo rotation (deg), follows the row speed
+    let prev = 0;
+    let prevT = 0;
     let vw = 0;
 
     const compute = () => {
@@ -94,7 +107,7 @@ export default function ProjectFeatures({ data }: { data: FeaturesData }) {
     };
 
     /* photo drift: p = -1 (card at the left edge of the screen) … 0 (centre) … +1 (right edge).
-       The photo moves AGAINST the card, so each frame feels like a window onto a slower layer. */
+       PARALLAX_DIR = 1 → the photo glides the SAME way the row moves (row → left, photo → left, and back). */
     const parallax = () => {
       for (let i = 0; i < pars.length; i++) {
         const el = pars[i];
@@ -107,7 +120,18 @@ export default function ProjectFeatures({ data }: { data: FeaturesData }) {
         const centre = (lefts[i] ?? 0) + w / 2 - cur;
         const p = clamp((centre - vw / 2) / (vw / 2 + w / 2), -1, 1);
         const maxShift = ((PARALLAX - 1) / 2) * w;
-        el.style.transform = `translate3d(${(-p * maxShift).toFixed(2)}px,0,0)`;
+        const shiftX = PARALLAX_DIR * p * maxShift;
+        const h = heights[i] ?? 0;
+        const th = (Math.abs(tilt) * Math.PI) / 180;
+        let sc = 1;
+        if (th > 0 && h) {
+          /* smallest scale that keeps the tilted photo covering the whole frame */
+          const sn = Math.sin(th);
+          const cs = Math.cos(th);
+          const ww = w + 2 * Math.abs(shiftX);
+          sc = Math.max(1, (ww * cs + h * sn) / (w * PARALLAX), cs + (ww / h) * sn);
+        }
+        el.style.transform = `translate3d(${shiftX.toFixed(2)}px,0,0) rotate(${tilt.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
       }
     };
 
@@ -115,21 +139,34 @@ export default function ProjectFeatures({ data }: { data: FeaturesData }) {
       track.style.transform = `translate3d(${-cur}px,0,0)`;
       parallax();
     };
-    const tick = () => {
+    const tick = (now: number) => {
+      const dt = Math.min(Math.max((now - prevT) / 1000, 0.001), 0.05);
+      prevT = now;
       cur += (target - cur) * k;
       if (Math.abs(target - cur) < 0.3) cur = target;
+      /* tilt follows the row's speed (px / s) and eases back to 0 when it stops */
+      const rowVel = (cur - prev) / dt;
+      prev = cur;
+      const wantTilt = reduce || mq.matches ? 0 : clamp(rowVel / ROT_VEL, -1, 1) * ROT_MAX;
+      tilt += (wantTilt - tilt) * (1 - Math.pow(1 - ROT_EASE, dt * 60));
+      if (Math.abs(tilt) < 0.005) tilt = 0;
       paint();
-      raf = cur !== target ? requestAnimationFrame(tick) : 0;
+      raf = cur !== target || tilt !== 0 ? requestAnimationFrame(tick) : 0;
     };
     const onScroll = () => {
       if (mq.matches) return;
       compute();
-      if (!raf) raf = requestAnimationFrame(tick);
+      if (!raf) {
+        prevT = performance.now();
+        prev = cur;
+        raf = requestAnimationFrame(tick);
+      }
     };
     const measure = () => {
       vw = stage.clientWidth;
       lefts = items.map((it) => it.offsetLeft);
       widths = items.map((it) => it.offsetWidth);
+      heights = pars.map((el) => el.offsetHeight);
       if (mq.matches) {
         outer.style.height = "";
         track.style.transform = "";
@@ -142,6 +179,7 @@ export default function ProjectFeatures({ data }: { data: FeaturesData }) {
       outer.style.height = `${stage.offsetHeight + shift}px`;
       compute();
       cur = target;
+      prev = cur;
       paint();
     };
 
