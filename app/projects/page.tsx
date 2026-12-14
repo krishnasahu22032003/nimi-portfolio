@@ -20,20 +20,32 @@ const grotesk = Familjen_Grotesk({ subsets: ["latin"], weight: ["500"], display:
 /* -------------------------------------------------------------------------
  * PROJECTS – 4 vertical + 4 horizontal, alternating (V H V H …)
  * ---------------------------------------------------------------------- */
-type Project = { slug: string; title: string; orientation: "v" | "h"; img: string; href: string };
+type Project = {
+  slug: string;
+  title: string;
+  orientation: "v" | "h";
+  img: string;
+  href: string;
+  comingSoon: boolean;
+};
 
 const seedImg = (seed: string, o: "v" | "h") =>
   `https://picsum.photos/seed/${seed}/${o === "v" ? "1100/1600" : "1600/900"}`;
 
 const LOCAL_IMAGES: Record<string, string> = {
   one: "/projects/project-one.jpg",
-  two:"/projects/project-two.png",
-  three:"/projects/project-three.png",
+  two: "/projects/project-two.png",
+  three: "/projects/project-three.png",
   four: "/projects/project-four.png",
-  five:"projects/project-five.png",
-  seven:"projects/project-seven.png",
-  eight:"/projects/project-eight.png",
+  five: "/projects/project-five.png",
+  // six: "/projects/project-six.png",   // ← add this line once project-six.png is in public/projects
+  seven: "/projects/project-seven.png",
+  eight: "/projects/project-eight.png",
 };
+
+/* COMING SOON — these frames show "COMING SOON" in the centre, the image at 85 % opacity,
+   no flower / diamond / label, and are NOT clickable. Remove a slug from this list to launch it. */
+const COMING_SOON = ["three", "five", "six", "seven"];
 
 const PROJECTS: Project[] = [
   { slug: "one", title: "Project One", orientation: "v" },
@@ -49,6 +61,7 @@ const PROJECTS: Project[] = [
   orientation: p.orientation as "v" | "h",
   img: LOCAL_IMAGES[p.slug] ?? seedImg(`nimi-${p.slug}`, p.orientation as "v" | "h"),
   href: `/projects/${p.slug}`,
+  comingSoon: COMING_SOON.includes(p.slug),
 }));
 
 const N = PROJECTS.length;
@@ -65,8 +78,24 @@ const H_W = 48; // horizontal frame width (unchanged)
 const H_H = 27; // horizontal frame height (unchanged)
 const EASE = 0.085; // slider smoothing (lower = floatier)
 const WHEEL_SPEED = 1.15; // wheel px -> slider px
-const PARALLAX = 0; // image drifts inside its frame
+/* PARALLAX — the photo is drawn PARALLAX × the frame's width and slides sideways inside the frame as the row moves
+   (same effect + same formula as the KEY FEATURES page). 1.18 → photo drifts ±9 % of the frame width.
+   1 = off · 1.12 = subtle · 1.24 = strong. The frame itself never changes size. */
+const PARALLAX = 1.18;
+/* DIRECTION — 1 = the photo moves the SAME way as the scroll / row (row goes left → photo glides left inside its frame)
+               -1 = the photo moves AGAINST the row (old behaviour). */
+const PARALLAX_DIR = 1;
+/* TILT — as in her reference video the photo also rotates a little while the row moves.
+   ROT_MAX = the biggest tilt in degrees (0 = no tilt). ROT_VEL = row speed (px / s) that gives the full tilt.
+   The photo is scaled up automatically while it tilts, so no empty corners ever show inside the frame. */
+const ROT_MAX = 2;
+const ROT_VEL = 1400;
+const ROT_EASE = 0.12; // how softly the tilt follows the speed and settles back to 0
 const LABEL = "OPEN PROJECT";
+
+/* COMING SOON frames */
+const SOON_LABEL = "COMING SOON";
+const SOON_OPACITY = 0.85; // image transparency (85 %)
 
 /* AUTO-DRIFT — the carousel glides from RIGHT to LEFT on its own */
 const AUTO_DRIFT = true; // false = old behaviour (moves only when the visitor scrolls / drags)
@@ -147,12 +176,13 @@ const currentY = (el: HTMLElement) => {
 export default function ProjectsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const frameRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const frameRefs = useRef<(HTMLElement | null)[]>([]);
+  const parRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const api = useRef({
     centers: [] as number[],
     widths: [] as number[],
+    heights: [] as number[],
     loop: 0, // width of one full set of 8 frames
     f: 0, // current focus (track px at viewport centre)
     target: 0,
@@ -188,6 +218,8 @@ export default function ProjectsSection() {
     let lastX = 0;
     let lastT = 0;
     let vel = 0;
+
+    let tilt = 0; // current photo rotation (deg), follows the row speed
 
     /* keep the focus inside the middle copy; shifting by exactly one loop is invisible */
     const wrap = () => {
@@ -228,12 +260,31 @@ export default function ProjectsSection() {
       track.style.transform = `translate3d(${vw / 2 - s.f}px,0,0)`;
       const L = s.loop;
       s.centers.forEach((c, i) => {
-        const img = imgRefs.current[i];
-        if (!img) return;
-        let d = c - s.f;
+        const par = parRefs.current[i];
+        if (!par) return;
+        if (reduce) {
+          par.style.transform = "";
+          return;
+        }
+        let d = c - s.f; // frame centre minus screen centre
         if (L) d = mod(d + L / 2, L) - L / 2; // wrap-safe distance → no parallax jump at the seam
-        const max = s.widths[i] * 0.09;
-        img.style.transform = `translate3d(${clamp(-d * PARALLAX, -max, max)}px,0,0)`;
+        const w = s.widths[i];
+        /* pp = -1 (frame at the left edge of the screen) … 0 (centre) … +1 (right edge).
+           PARALLAX_DIR = 1 → the photo glides the same way the row moves. */
+        const pp = clamp(d / (vw / 2 + w / 2), -1, 1);
+        const max = ((PARALLAX - 1) / 2) * w;
+        const shiftX = PARALLAX_DIR * pp * max;
+        const h = s.heights[i];
+        const th = (Math.abs(tilt) * Math.PI) / 180;
+        let sc = 1;
+        if (th > 0 && h) {
+          /* smallest scale that keeps the tilted photo covering the whole frame */
+          const sn = Math.sin(th);
+          const cs = Math.cos(th);
+          const ww = w + 2 * Math.abs(shiftX);
+          sc = Math.max(1, (ww * cs + h * sn) / (w * PARALLAX), cs + (ww / h) * sn);
+        }
+        par.style.transform = `translate3d(${shiftX.toFixed(2)}px,0,0) rotate(${tilt.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
       });
       s.active = nearest(s.f);
     };
@@ -244,6 +295,7 @@ export default function ProjectsSection() {
       const rects = frameRefs.current.map((el) => el?.getBoundingClientRect());
       s.centers = rects.map((r) => (r ? r.left - t0 + r.width / 2 : 0));
       s.widths = rects.map((r) => r?.width ?? 0);
+      s.heights = rects.map((r) => r?.height ?? 0);
       s.loop = (s.centers[N] ?? 0) - (s.centers[0] ?? 0);
       // stay on the same frame after a resize
       s.f = s.target = s.centers[s.active] ?? 0;
@@ -265,12 +317,18 @@ export default function ProjectsSection() {
       }
 
       const k = reduce ? 1 : 1 - Math.pow(1 - EASE, dt * 60);
+      const f0 = s.f;
       s.f += (s.target - s.f) * k;
       if (Math.abs(s.target - s.f) < 0.1) s.f = s.target;
+      /* tilt follows the row's speed (px / s) and eases back to 0 when it stops */
+      const rowVel = (s.f - f0) / dt;
+      const wantTilt = reduce ? 0 : clamp(rowVel / ROT_VEL, -1, 1) * ROT_MAX;
+      tilt += (wantTilt - tilt) * (1 - Math.pow(1 - ROT_EASE, dt * 60));
+      if (Math.abs(tilt) < 0.005) tilt = 0;
       wrap();
       render();
       /* with drift the loop never stops; without it, it stops once the slider has settled */
-      s.raf = drift || s.f !== s.target ? requestAnimationFrame(tick) : 0;
+      s.raf = drift || s.f !== s.target || tilt !== 0 ? requestAnimationFrame(tick) : 0;
     };
 
     s.wake = () => {
@@ -353,6 +411,7 @@ export default function ProjectsSection() {
     // start with the first horizontal frame of the middle copy centred: V · [H] · V
     s.active = N + 1;
     measure();
+    track.style.visibility = "visible"; // frames are shown only once they are positioned → no jump, no intro motion
     s.wake(); // starts the loop (needed for the auto-drift)
 
     const ro = new ResizeObserver(measure);
@@ -408,7 +467,7 @@ export default function ProjectsSection() {
     void el.offsetWidth; // restart the animation
     a.classList.add("is-in");
   };
-//update
+  //update
   const labelLeave = (e: React.PointerEvent<HTMLAnchorElement>) => {
     if (e.pointerType !== "mouse") return;
     const a = e.currentTarget;
@@ -441,13 +500,59 @@ export default function ProjectsSection() {
     >
       <h2 className="sr-only">Projects</h2>
 
-      <div ref={trackRef} className="ps-track flex w-max items-center" style={{ willChange: "transform" }}>
+      <div
+        ref={trackRef}
+        className="ps-track flex w-max items-center"
+        style={{ willChange: "transform", visibility: "hidden" }}
+      >
         {LOOP.map((p, i) => {
           const v = p.orientation === "v";
           const isMain = i >= N && i < N * 2; // only the middle copy is exposed to AT / keyboard
+          const frameSize = {
+            width: `calc(var(--u) * ${v ? V_W : H_W})`,
+            height: `calc(var(--u) * ${v ? V_H : H_H})`,
+          };
+          const key = `${p.slug}-${Math.floor(i / N)}`;
+
+          /* ---------- COMING SOON frame: not a link, no flower, image at 85 %, black text in the centre ---------- */
+          if (p.comingSoon) {
+            return (
+              <div
+                key={key}
+                ref={(el) => {
+                  frameRefs.current[i] = el;
+                }}
+                aria-label={`${p.title} — coming soon`}
+                aria-hidden={isMain ? undefined : true}
+                className="ps-frame ps-soon relative block shrink-0 overflow-hidden bg-white"
+                style={frameSize}
+              >
+                {/* the photo layer is wider than the frame; JS slides it sideways while the row moves */}
+                <div
+                  className="ps-par"
+                  ref={(el) => {
+                    parRefs.current[i] = el;
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.img}
+                    alt=""
+                    draggable={false}
+                    loading="eager"
+                    className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+                    style={{ objectPosition: "center center", opacity: SOON_OPACITY }}
+                  />
+                </div>
+                <span className="ps-soon-label">{SOON_LABEL}</span>
+              </div>
+            );
+          }
+
+          /* ---------- LIVE project frame ---------- */
           return (
             <Link
-              key={`${p.slug}-${Math.floor(i / N)}`}
+              key={key}
               href={p.href}
               ref={(el) => {
                 frameRefs.current[i] = el;
@@ -460,27 +565,25 @@ export default function ProjectsSection() {
               onPointerEnter={labelEnter}
               onPointerLeave={labelLeave}
               className="ps-frame relative block shrink-0 overflow-hidden bg-[#efefef]"
-              style={{
-                width: `calc(var(--u) * ${v ? V_W : H_W})`,
-                height: `calc(var(--u) * ${v ? V_H : H_H})`,
-                ["--i" as string]: i % N,
-              }}
+              style={frameSize}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              {/* the photo layer is wider than the frame; JS slides it sideways while the row moves */}
+              <div
+                className="ps-par"
                 ref={(el) => {
-                  imgRefs.current[i] = el;
+                  parRefs.current[i] = el;
                 }}
-                src={p.img}
-                alt={isMain ? p.title : ""}
-                draggable={false}
-                loading="eager"
-                className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-                style={{
-                  objectPosition: "center center",
-                  willChange: "transform",
-                }}
-              />
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.img}
+                  alt={isMain ? p.title : ""}
+                  draggable={false}
+                  loading="eager"
+                  className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+                  style={{ objectPosition: "center center" }}
+                />
+              </div>
 
               {/* flower + label: anchored to the exact centre of the frame */}
               <div className="ps-hover" aria-hidden="true">
@@ -508,11 +611,33 @@ export default function ProjectsSection() {
       </div>
 
       <style>{`
-        /* intro: frames unveil left → right */
-        .ps-frame { animation: ps-in 1.1s cubic-bezier(.77,0,.18,1) both; animation-delay: calc(var(--i) * 70ms); }
-        @keyframes ps-in { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+        /* no intro animation — frames and images are simply on screen */
         .ps-frame:focus { outline: none; }
         .ps-frame:focus-visible { outline: 2px solid #000; outline-offset: -2px; }
+
+        /* parallax layer: wider than the frame, centred, slid sideways by JS (the frame clips it) */
+        .ps-frame { isolation: isolate; }
+        .ps-par {
+          position: absolute; top: 0; bottom: 0;
+          width: ${PARALLAX * 100}%;
+          left: ${((PARALLAX - 1) * -50).toFixed(3)}%;
+          will-change: transform;
+        }
+
+        /* ---------- COMING SOON frames ----------
+           same font / size / weight / tracking as the "OPEN PROJECT" label, solid black, dead centre.
+           Not a link → default cursor, nothing happens on click. */
+        .ps-soon { cursor: default; user-select: none; -webkit-user-select: none; }
+        .ps-soon-label {
+          position: absolute; inset: 0; z-index: 2;
+          display: flex; align-items: center; justify-content: center;
+          pointer-events: none;
+          color: #000; mix-blend-mode: normal;
+          font-size: 12px; line-height: 1.5; font-weight: 500;
+          letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
+          padding-left: .02em;                       /* cancels the trailing letter-space → truly centred */
+          transform: translateY(-${LABEL_NUDGE_EM}em); /* same optical cap-height nudge as the OPEN PROJECT label */
+        }
 
         /* overlay — zero-size anchor at the frame's centre; difference blend = black on light, white on dark */
         .ps-hover {
@@ -586,7 +711,7 @@ export default function ProjectsSection() {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .ps-frame { animation: none; }
+          .ps-par { width: 100%; left: 0; transform: none !important; }
           .ps-flower, .ps-diamond, .ps-solid, .ps-big { transition-duration: .01s !important; transition-delay: 0s !important; }
           .ps-frame.is-in .ps-label-in, .ps-frame.is-out .ps-label-in { animation-duration: .01s !important; animation-delay: 0s !important; }
         }
