@@ -21,7 +21,7 @@ const D = "/projects/puppet-theatre/material";
 
 export const PUPPET_MATERIAL: MaterialData = {
   label: "What the material taught me",
-  intervalMs: 3000,
+  intervalMs: 2500,
   bullets: [
     {
       strong: true,

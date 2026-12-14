@@ -50,7 +50,7 @@ export const PUPPET_OPPORTUNITY: OpportunityData = {
       { x: 831, lines: ["Plastic treated as", "waste"] },
     ],
   },
-  intervalMs: 5000,
+  intervalMs: 2500,
   slides: [
     {
       src: `${D}/02-bw2v-board.jpg`,

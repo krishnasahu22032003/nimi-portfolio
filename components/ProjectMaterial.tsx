@@ -32,8 +32,8 @@ const FRAME_Y = 202;
 const FRAME_W = 551;
 const FRAME_H = 565;
 
-const SLIDE_INTERVAL = 3000; // ms. The earlier pages use 5000
-const SLIDE_FADE_MS = 700;
+const SLIDE_INTERVAL = 2500; // ms. The earlier pages use 5000
+const SLIDE_FADE_MS = 500;
 const SWIPE_PX = 40;
 
 const SHOW_ARROWS = true; // set to false to remove the arrows

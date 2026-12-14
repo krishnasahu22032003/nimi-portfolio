@@ -319,7 +319,7 @@ export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
       alt: "Moware Nepal logo",
     },
     gallery: {
-      intervalMs: 5000, // Canva's page timer says 5.0s
+      intervalMs: 2500, // Canva's page timer says 5.0s
       slides: [
         {
           src: "/projects/puppet-theatre/01-setup.jpg",

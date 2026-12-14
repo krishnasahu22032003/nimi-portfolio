@@ -41,7 +41,7 @@ export const PUPPET_ABOUT: AboutData = {
       "functional parts rather than leaving them as waste.",
     ],
   ],
-  intervalMs: 5000,
+  intervalMs: 2500,
   slides: [
     {
       src: "/projects/puppet-theatre/about-01-theatre.jpg",

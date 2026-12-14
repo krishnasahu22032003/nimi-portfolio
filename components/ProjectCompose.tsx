@@ -365,7 +365,7 @@ const CSS = `
     --cu: calc((100cqw - 32px) / 960); /* the fan (x 215 → 1175) fills the width */
     height: auto; overflow: visible;
     padding: 24px 16px 72px;
-    scroll-snap-align: none;
+    -align: none;
   }
   .cmp .cmp-abs { position: static; display: block; }
   .cmp .cmp-kicker  { font-size: 20px; line-height: 28px; margin-top: 24px; }

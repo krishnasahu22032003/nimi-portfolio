@@ -7,10 +7,6 @@ body {
   font-family: var(--font-familjen), sans-serif;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   background: #ffffff;
   color: #555252;

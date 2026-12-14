@@ -42,8 +42,8 @@ const MEDIA_H = 325;
 const MEDIA_RADIUS = 4; // px
 const MEDIA_CAP_GAP = 21; // frame bottom → first caption line
 
-const SLIDE_INTERVAL = 5000;
-const SLIDE_FADE_MS = 1000;
+const SLIDE_INTERVAL = 2500;
+const SLIDE_FADE_MS = 500;
 const SWIPE_PX = 40;
 const ARROW_SIZE = 32; // px: small indicator, circle diameter
 const ARROW_INSET = 10; // px from the frame edge
@@ -437,7 +437,7 @@ const CSS = `
 /* captions under the photo: all stacked in one cell, only the active one shows */
 .op-caps { display: grid; margin-top: 16px; }
 .op-cap {
-  grid-area: 1 / 1; margin: 0; opacity: 0; transition: opacity .6s ease;
+  grid-area: 1 / 1; margin: 0; opacity: 0; transition: opacity .35s ease;
   font-size: max(12px, calc(14 * var(--cu))); line-height: calc(22 * var(--cu)); font-weight: 400; letter-spacing: 0; color: var(--ink);
 }
 .op-cap.is-active { opacity: 1; }

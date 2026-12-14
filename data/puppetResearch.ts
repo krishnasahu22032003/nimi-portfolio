@@ -42,7 +42,7 @@ export const PUPPET_RESEARCH: ResearchData = {
       ["This pointed to an opportunity to make storytelling", "something children could build, manipulate and perform."],
     ],
   },
-  intervalMs: 5000,
+  intervalMs: 2500,
   top: [
     {
       src: `${D}/1_TOP.jpg`,

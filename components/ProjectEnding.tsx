@@ -145,7 +145,7 @@ const CSS = `
 }
 /* desktop snap (set on <html> by ProjectDetail): the ending is a stop of its own.
    If scrolling ever feels sticky around the section above, delete this one rule. */
-html.pd-snap .pe { scroll-snap-align: start; }
+html.pd-snap .pe { -align: start; }
 
 .pe-frame {
   position: relative; overflow: hidden; background: #efefef;
@@ -171,7 +171,7 @@ html.pd-snap .pe { scroll-snap-align: start; }
 @media (max-width: 820px) {
   .pe { min-height: 0; padding: 56px 16px 96px; }
   .pe-frame { width: 100%; height: auto; }
-  html.pd-snap .pe { scroll-snap-align: none; }
+  html.pd-snap .pe { -align: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

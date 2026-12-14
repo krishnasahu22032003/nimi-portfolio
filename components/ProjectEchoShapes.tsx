@@ -400,7 +400,7 @@ const CSS = `
 
 /* ===================== STACKED column: narrow (<1100px) or short (<640px) screens ===================== */
 @media (max-width: 1099.98px), (max-height: 639.98px) {
-  .pe-page { height: auto; scroll-snap-align: none; scroll-snap-stop: normal; padding: calc(var(--header-h) + 24px) 24px 88px; }
+  .pe-page { height: auto; -align: none; -stop: normal; padding: calc(var(--header-h) + 24px) 24px 88px; }
   .pe-sticky { position: static; }
   .pe-stage { display: flex; flex-direction: column; gap: 32px; width: 100%; max-width: 34rem; margin: 0 auto; }
   .pe-ann { display: none; }
@@ -418,7 +418,7 @@ const CSS = `
   .pe-page {
     --u: min(1px, calc(100cqw / 1440), calc(var(--page-h) / 900));
     height: calc(var(--page-h) * var(--pe-pages));
-    scroll-snap-stop: normal; /* the page is taller than the screen: let the visitor scroll through it freely */
+    -stop: normal; /* the page is taller than the screen: let the visitor scroll through it freely */
   }
   .pe-sticky { position: sticky; top: 0; height: var(--page-h); display: grid; place-items: center; }
   .pe-stage { position: relative; width: calc(var(--u) * 1440); height: calc(var(--u) * 900); }

@@ -175,7 +175,7 @@ const CSS = `
   --y0: calc(var(--header-h) - 96 * var(--cu));   /* artboard y → page y: y0 + y * cu */
   --ease: cubic-bezier(.22, 1, .36, 1);
   position: relative; background: #fff;
-  scroll-snap-align: start;
+  -align: start;
 }
 
 /* each slide is one full page tall and sticks to the top; the next one slides over it */
@@ -247,7 +247,7 @@ const CSS = `
 
 /* ---- phones: no sticky, each slide is a normal card ---- */
 @media (max-width: 820px) {
-  .ip { --cu: 1px; --y0: 0px; scroll-snap-align: none; padding: 0 0 48px; }
+  .ip { --cu: 1px; --y0: 0px; -align: none; padding: 0 0 48px; }
   .ip-slide { position: relative; height: auto; padding: 0 16px 16px; }
   .ip-slide:first-child { padding-top: calc(var(--header-h) + 8px); }
   .ip-hold { display: none; }

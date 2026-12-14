@@ -76,9 +76,9 @@ const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 /* DOTS – fade from light to dark BY THEMSELVES when the page opens.
  * No scroll involved. Total ≈ DELAY + 5 × STAGGER + DURATION ≈ 4.5 s */
 const DOT_FADED_OPACITY = 0.22; // the light colour they start in
-const DOT_FADE_DELAY = 0.3; // seconds before the first dot starts
-const DOT_STAGGER = 0.2; // seconds between each dot starting
-const DOT_FADE_DURATION = 3.2; // seconds each dot takes to go dark
+const DOT_FADE_DELAY = 0.2; // seconds before the first dot starts
+const DOT_STAGGER = 0.12; // seconds between each dot starting
+const DOT_FADE_DURATION = 1.6; // seconds each dot takes to go dark
 const DOT_TOTAL_TIME =
   DOT_FADE_DELAY + DOT_STAGGER * (DOT_CENTERS.length - 1) + DOT_FADE_DURATION;
 
@@ -87,12 +87,12 @@ const DOT_TOTAL_TIME =
  * It travels there on its own, touches the dot, rests, and only the next
  * gesture sends it on to the following dot. */
 const STEP_COUNT = STEP_BOUNDS.length - 1; // 6 lines
-const STEP_PAUSE = 0.35; // seconds the line rests if it has to pass a dot
-const GESTURE_REST = 0.3; // seconds the line rests on a dot before the next scroll counts
+const STEP_PAUSE = 0.15; // seconds the line rests if it has to pass a dot
+const GESTURE_REST = 0.12; // seconds the line rests on a dot before the next scroll counts
 /* seconds a line takes to reach its dot (longer strokes get a bit longer).
  * Lower the 2.4 (or the 0.65 / 1.0 limits) to make the lines even faster. */
 const STEP_DURATIONS = STEP_BOUNDS.slice(0, -1).map((b, i) =>
-  clamp(Math.sqrt(STEP_BOUNDS[i + 1] - b) * 2.4, 0.65, 1.0)
+  clamp(Math.sqrt(STEP_BOUNDS[i + 1] - b) * 1.0, 0.3, 0.5)
 );
 
 /* Gentle ease: soft start and landing, but never crawls – so the line cannot

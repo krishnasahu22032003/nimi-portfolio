@@ -641,7 +641,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
 /* Static CSS — every tunable arrives as a custom property, so there is nothing to interpolate
    (except BADGE_ABSOLUTE_FROM, which a media query cannot read from a variable). */
 const CSS = `
-html.pd-snap { scroll-snap-type: y mandatory; }
+html.pd-snap { -type: y mandatory; }
 
 .pd-root {
   container-type: inline-size;
@@ -653,7 +653,7 @@ html.pd-snap { scroll-snap-type: y mandatory; }
 .pd-page {
   --page-h: max(100svh, 560px);
   position: relative; box-sizing: border-box;
-  scroll-snap-align: start; scroll-snap-stop: always;
+  -align: start; -stop: always;
 }
 
 .pd-block { display: block; }
@@ -843,7 +843,7 @@ html.pd-snap { scroll-snap-type: y mandatory; }
 
 /* ---------- ≤820px: single column ---------- */
 @media (max-width: 820px) {
-  .pd-page { scroll-snap-align: none; scroll-snap-stop: normal; }
+  .pd-page { -align: none; -stop: normal; }
   .pd-hero {
     --vid-w: min(100%, calc(72svh * 0.8146));
     height: auto; padding: var(--header-h) 16px 40px;

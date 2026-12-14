@@ -529,10 +529,10 @@ const CSS = `
 }
 .fe-3d-ring img { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
 
-/* the page uses scroll-snap-type: y mandatory (ProjectDetail) — this section needs its own snap stop,
+/* the page uses -type: y mandatory (ProjectDetail) — this section needs its own snap stop,
    otherwise the browser snaps back to the end of CONCEPT and this section can never be reached */
 @media (min-width: 821px) {
-  .fe { scroll-snap-align: start; scroll-snap-stop: always; }
+  .fe { -align: start; -stop: always; }
 }
 
 @media (max-width: 820px) {

@@ -226,7 +226,7 @@ const CSS = `
 
 /* ===================== STACKED (<1100px wide or <640px tall) ===================== */
 @media (max-width: 1099.98px), (max-height: 639.98px) {
-  .ee-page { scroll-snap-align: none; scroll-snap-stop: normal; padding: calc(var(--header-h) + 24px) 16px 72px; }
+  .ee-page { -align: none; -stop: normal; padding: calc(var(--header-h) + 24px) 16px 72px; }
   .ee-stage { width: 100%; max-width: 40rem; margin: 0 auto; }
   .ee-frame { width: 100%; aspect-ratio: 922 / 615; }
   .ee-arrow--out { display: none; }
@@ -241,7 +241,7 @@ const CSS = `
     --u: min(1px, calc(100cqw / 1440), calc(var(--page-h) / 900));
     height: var(--page-h);
     display: grid; place-items: center;
-    scroll-snap-align: start; scroll-snap-stop: always;
+    -align: start; -stop: always;
   }
   .ee-stage { position: relative; width: calc(var(--u) * 1440); height: calc(var(--u) * 900); }
 

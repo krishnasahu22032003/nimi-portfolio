@@ -159,7 +159,7 @@ const CSS = `
 
 /* ===================== STACKED (<1100px wide or <640px tall) ===================== */
 @media (max-width: 1099.98px), (max-height: 639.98px) {
-  .pt-page { scroll-snap-align: none; scroll-snap-stop: normal; padding-top: var(--header-h); }
+  .pt-page { -align: none; -stop: normal; padding-top: var(--header-h); }
   .pt-bg, .pt-stage { display: none; }
 
   .pt-title { font-size: 18px; line-height: 30px; }
@@ -176,7 +176,7 @@ const CSS = `
     --u: min(1px, calc(100cqw / 1440), calc(var(--page-h) / 900));
     height: var(--page-h);
     display: grid; place-items: center;
-    scroll-snap-align: start; scroll-snap-stop: always;
+    -align: start; -stop: always;
   }
   .pt-m { display: none; }
   .pt-bg { position: absolute; top: 0; bottom: 0; left: 0; right: 50%; background: var(--pt-beige); pointer-events: none; }
