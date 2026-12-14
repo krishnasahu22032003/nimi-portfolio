@@ -264,7 +264,7 @@ const CSS = `
 
 /* ===================== STACKED column: narrow (<1100px) or short (<640px) screens ===================== */
 @media (max-width: 1099.98px), (max-height: 639.98px) {
-  .pc-page { -align: none; -stop: normal; padding: calc(var(--header-h) + 24px) 24px 88px; }
+  .pc-page { scroll-snap-align: none; scroll-snap-stop: normal; padding: calc(var(--header-h) + 24px) 24px 88px; }
   .pc-bg { inset: 0; }
   .pc-stage { position: relative; width: 100%; max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
 
@@ -290,7 +290,7 @@ const CSS = `
     height: var(--page-h);
     padding: 0;
     display: grid; place-items: center;
-    -align: start; -stop: always;
+    scroll-snap-align: start; scroll-snap-stop: always;
   }
   /* beige = left half of the page (#F2ECE1), full height */
   .pc-bg { top: 0; bottom: 0; left: 0; right: 50%; }

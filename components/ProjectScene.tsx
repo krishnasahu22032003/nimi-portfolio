@@ -844,7 +844,7 @@ const CSS = `
   .ps-page {
     --sw: min(calc(100cqw - 32px), 34rem); --u: calc(var(--sw) / 720);
     --cw: 300; --ch: 420; --ex: 210; --ey: 230; --fx: 590; --fy: 24; --fs: .3667; --lx: 210; --ly: 188; --flx: 360; --fly: 505;
-    -align: none; -stop: normal; padding: var(--header-h) 16px 64px;
+    scroll-snap-align: none; scroll-snap-stop: normal; padding: var(--header-h) 16px 64px;
   }
   .ps-frame { width: var(--sw); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
   .ps-copy { display: flex; flex-direction: column; gap: 16px; padding-top: 28px; }
@@ -863,7 +863,7 @@ const CSS = `
   .ps-page {
     --u: min(1px, calc(100cqw / 1440), calc(var(--page-h) / 900));
     height: var(--page-h); display: grid; place-items: center;
-    -align: start; -stop: always;
+    scroll-snap-align: start; scroll-snap-stop: always;
   }
   .ps-frame { position: relative; width: calc(var(--u) * 1440); height: calc(var(--u) * 900); }
   .ps-copy { display: contents; }

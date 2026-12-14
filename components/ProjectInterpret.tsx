@@ -259,7 +259,7 @@ const CSS = `
 
 /* ===================== STACKED (<1100px wide or <640px tall) ===================== */
 @media (max-width: 1099.98px), (max-height: 639.98px) {
-  .pi-page { --u: 0.9px; -align: none; -stop: normal; padding-top: var(--header-h); }
+  .pi-page { --u: 0.9px; scroll-snap-align: none; scroll-snap-stop: normal; padding-top: var(--header-h); }
   .pi-stage { display: flex; flex-direction: column; gap: 16px; padding: 40px 24px 72px; max-width: 34rem; margin: 0 auto; box-sizing: content-box; }
   .pi-title { margin-bottom: -4px; }
   .pi-text { text-wrap: pretty; }
@@ -275,7 +275,7 @@ const CSS = `
     --u: min(1px, calc(100cqw / 1440), calc(var(--page-h) / 900));
     height: var(--page-h);
     display: grid; place-items: center;
-    -align: start; -stop: always;
+    scroll-snap-align: start; scroll-snap-stop: always;
   }
   .pi-stage { position: relative; width: calc(var(--u) * 1440); height: calc(var(--u) * 900); }
 

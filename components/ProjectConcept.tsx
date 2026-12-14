@@ -26,13 +26,13 @@
  *   What was going wrong: on re-entry from below, the page sat on the END step (10), so the next bit of
  *   upward scroll played step 9 → 8 → 7 … = the RIGHT sequence backwards, then the left one.
  *   The previous fix did ONE teleport to step 0 and never checked that it worked. A single scrollTo can be
- *   ignored / overridden (trackpad momentum,  re-snapping, browser scroll restoration).
+ *   ignored / overridden (trackpad momentum, scroll-snap re-snapping, browser scroll restoration).
  *   Now:
  *     1. While the section is BELOW the screen (FORM EXPLORATION on screen) the stage is forced to the
  *        both-photos layout and a "pending reset" flag is raised.
  *     2. The moment the stage is pinned again with the flag raised, we teleport to step 0 and VERIFY it on the
  *        next scroll sample. If it didn't land (still on a later step), we retry (max RESET_TRIES).
- *     3.  is switched off for SNAP_HOLD_MS after every teleport (was 2 frames — too short, the
+ *     3. Scroll-snap is switched off for SNAP_HOLD_MS after every teleport (was 2 frames — too short, the
  *        browser could snap straight back to the end step).
  *     4. The flag is only cleared when the reset is confirmed, or the user is back above the section.
  *   Step 0 looks identical to step 10 (both photos in original layout) so the teleport is invisible.
@@ -66,7 +66,7 @@ const DOTS_RIGHT_X = 995; // centre of the right portrait frame (780 + 430/2)
 /* after the section is re-entered from below, the scroll position is held on the intro for this long (ms)
  * so leftover trackpad momentum can't scroll the story forward / backward on its own */
 const SETTLE_MS = 160;
-/*  stays OFF this long after every teleport (ms) so the browser can't snap back to the end step */
+/* scroll-snap stays OFF this long after every teleport (ms) so the browser can't snap back to the end step */
 const SNAP_HOLD_MS = 120;
 /* how many times a failed reset teleport is retried before giving up */
 const RESET_TRIES = 6;
@@ -291,7 +291,7 @@ function DesktopConcept({ concept }: { concept: ConceptData }) {
   const settleUntilRef = useRef(0);
   /* last scrollY, for direction */
   const lastYRef = useRef(0);
-  /* timer that switches  back on */
+  /* timer that switches scroll-snap back on */
   const snapTimerRef = useRef<number | undefined>(undefined);
 
   /* jump to a step — instantly, no smooth scrolling, so the dot turns black exactly where you click */
@@ -316,7 +316,7 @@ function DesktopConcept({ concept }: { concept: ConceptData }) {
     [LAST]
   );
 
-  /* never leave  switched off if we unmount mid-teleport */
+  /* never leave scroll-snap switched off if we unmount mid-teleport */
   useEffect(
     () => () => {
       window.clearTimeout(snapTimerRef.current);

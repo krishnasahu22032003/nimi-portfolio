@@ -194,7 +194,7 @@ const CSS = `
 
 /* ===================== STACKED (<1100px wide or <640px tall) ===================== */
 @media (max-width: 1099.98px), (max-height: 639.98px) {
-  .pf-page { -align: none; -stop: normal; padding-top: var(--header-h); }
+  .pf-page { scroll-snap-align: none; scroll-snap-stop: normal; padding-top: var(--header-h); }
   .pf-stage { display: none; }
 
   .pf-m { display: flex; flex-direction: column; gap: 24px; padding: 40px 24px 72px; max-width: 34rem; margin: 0 auto; box-sizing: content-box; }
@@ -210,7 +210,7 @@ const CSS = `
     --u: min(1px, calc(100cqw / 1440), calc(var(--page-h) / 900));
     height: var(--page-h);
     display: grid; place-items: center;
-    -align: start; -stop: always;
+    scroll-snap-align: start; scroll-snap-stop: always;
   }
   .pf-m { display: none; }
   .pf-stage { position: relative; width: calc(var(--u) * 1440); height: calc(var(--u) * 900); }

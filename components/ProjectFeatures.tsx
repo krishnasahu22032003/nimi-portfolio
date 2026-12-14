@@ -366,10 +366,10 @@ const CSS = `
   .kf { --cu: 1px; }
   .kf-stage { position: static; height: auto; overflow: visible; padding: calc(var(--header-h) + 8px) 0 64px; }
   .kf-title { position: static; margin: 0 16px 24px; font-size: 18px; line-height: 30px; }
-  .kf-view { position: static; overflow-x: auto; -type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .kf-view { position: static; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .kf-view::-webkit-scrollbar { display: none; }
   .kf-track { position: relative; top: auto; padding: 0 16px; gap: 16px; transform: none !important; }
-  .kf-item { width: 82vw; max-width: 420px; -align: start; }
+  .kf-item { width: 82vw; max-width: 420px; scroll-snap-align: start; }
   .kf-num { height: 28px; font-size: 18px; }
   .kf-rule { top: 41px; height: 2px; background-size: 7px 100%; }
   .kf-dot { top: 40.5px; width: 5px; height: 5px; }

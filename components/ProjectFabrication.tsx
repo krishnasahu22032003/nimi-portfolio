@@ -530,9 +530,9 @@ const CSS = `
 .fb.is-in .fb-arrow:disabled { opacity: .25; }
 .fb.is-in .fb-dot { transition: opacity .9s var(--ease) .25s; }
 
-/* the page uses -type: y mandatory (ProjectDetail) — this section needs its own snap stop */
+/* the page uses scroll-snap-type: y mandatory (ProjectDetail) — this section needs its own snap stop */
 @media (min-width: 821px) {
-  .fb { -align: start; -stop: always; }
+  .fb { scroll-snap-align: start; scroll-snap-stop: always; }
 }
 
 /* ---- phones: one column, the timeline above, the open stage below ---- */
