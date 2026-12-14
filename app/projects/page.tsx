@@ -65,7 +65,14 @@ const H_W = 48; // horizontal frame width (unchanged)
 const H_H = 27; // horizontal frame height (unchanged)
 const EASE = 0.085; // slider smoothing (lower = floatier)
 const WHEEL_SPEED = 1.15; // wheel px -> slider px
-const PARALLAX = 0; // image drifts inside its frame
+
+/* PARALLAX — same effect as the Key features page.
+   The photo is drawn PARALLAX × the frame's width, and while the carousel moves it glides left / right
+   INSIDE its frame (the frame itself never changes size).
+   1.18 → the photo can drift ±9% of the frame width (same value as Key features).
+   Raise to 1.24 for a stronger effect · 1 = no drift. */
+const PARALLAX = 1.18;
+
 const LABEL = "OPEN PROJECT";
 
 /* AUTO-DRIFT — the carousel glides from RIGHT to LEFT on its own */
@@ -230,10 +237,19 @@ export default function ProjectsSection() {
       s.centers.forEach((c, i) => {
         const img = imgRefs.current[i];
         if (!img) return;
-        let d = c - s.f;
+        if (reduce) {
+          img.style.transform = "";
+          return;
+        }
+        let d = c - s.f; // frame centre relative to the screen centre (px)
         if (L) d = mod(d + L / 2, L) - L / 2; // wrap-safe distance → no parallax jump at the seam
-        const max = s.widths[i] * 0.09;
-        img.style.transform = `translate3d(${clamp(-d * PARALLAX, -max, max)}px,0,0)`;
+        /* photo drift — exactly as on Key features:
+           p = -1 (frame at the left edge of the screen) … 0 (centre) … +1 (right edge).
+           The photo is PARALLAX × wider than its frame and slides sideways by up to ±(PARALLAX − 1) / 2 of the frame width. */
+        const w = s.widths[i] ?? 0;
+        const p = clamp(d / (vw / 2 + w / 2), -1, 1);
+        const maxShift = ((PARALLAX - 1) / 2) * w;
+        img.style.transform = `translate3d(${(-p * maxShift).toFixed(2)}px,0,0)`;
       });
       s.active = nearest(s.f);
     };
@@ -466,6 +482,8 @@ export default function ProjectsSection() {
                 ["--i" as string]: i % N,
               }}
             >
+              {/* The photo is PARALLAX × the frame's width, centred; JS slides it sideways while the carousel moves
+                  (same as Key features). max-w-none stops Tailwind's img { max-width: 100% } from shrinking it. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 ref={(el) => {
@@ -475,8 +493,10 @@ export default function ProjectsSection() {
                 alt={isMain ? p.title : ""}
                 draggable={false}
                 loading="eager"
-                className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+                className="pointer-events-none absolute top-0 h-full max-w-none select-none object-cover"
                 style={{
+                  width: `${PARALLAX * 100}%`,
+                  left: `${(PARALLAX - 1) * -50}%`,
                   objectPosition: "center center",
                   willChange: "transform",
                 }}

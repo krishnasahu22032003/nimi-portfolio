@@ -211,4 +211,4 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .vp-btn, .vp-ic { transition: none !important; }
 }
-`;
+`
