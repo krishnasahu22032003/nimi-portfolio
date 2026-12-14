@@ -18,6 +18,10 @@
  *
  *   Photos change instantly (no cross-fade, no slide). Dots / arrows / keys jump straight to the target.
  *
+ * CHANGE v4 — the photos no longer "come up from the bottom" when someone arrives at this section.
+ *   They are simply there. (Only the .pc-frame clip-path reveal was removed — every other animation,
+ *   timing and behaviour is exactly as before.)
+ *
  * FIX v3 — "the story must ALWAYS start with the LEFT sequence" (scrolling up from FORM EXPLORATION)
  *   What was going wrong: on re-entry from below, the page sat on the END step (10), so the next bit of
  *   upward scroll played step 9 → 8 → 7 … = the RIGHT sequence backwards, then the left one.
@@ -655,14 +659,10 @@ const CSS = `
 .pc-left.is-off  { transform: translate3d(calc(-900 * var(--u)), 0, 0); opacity: 0; }
 .pc-right.is-off { transform: translate3d(calc(900 * var(--u)), 0, 0);  opacity: 0; }
 
-/* the frame (reveals from the bottom like the page-1 video) */
+/* the frame — NO reveal from the bottom any more: the photo is simply there (v4) */
 .pc-frame {
   position: absolute; inset: 0; overflow: hidden; background: #efefef;
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 1.2s var(--ease-io);
 }
-.is-in .pc-frame { clip-path: inset(0 0 0 0); }
-.pc-right .pc-frame { transition-delay: .15s; }
 
 /* instant swap — a clean, single photo for every dot, no fade / flip in between */
 .pc-slide { position: absolute; inset: 0; visibility: hidden; }
@@ -744,7 +744,6 @@ const CSS = `
 .pc-m-series { display: grid; gap: 20px; max-width: 34rem; width: 100%; margin-inline: auto; }
 .pc-m-series + .pc-m-series { margin-top: 8px; }
 .pc-m-frame { position: relative; width: 100%; aspect-ratio: ${FRAME_W} / ${FRAME_H}; background: #efefef; overflow: hidden; }
-.pc-m-frame .pc-frame { clip-path: none; transition: none; }
 .pc-m-controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .pc-m-controls .pc-arrow { position: static; margin: 0; width: 36px; height: 36px; opacity: 1; pointer-events: auto; }
 .pc-m-controls .pc-dots { position: static; opacity: 1; }
@@ -755,9 +754,8 @@ const CSS = `
 .pc-m-cap strong { font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pc-label, .pc-group, .pc-frame, .pc-cap, .pc-arrow { transition: none !important; }
+  .pc-label, .pc-group, .pc-cap, .pc-arrow { transition: none !important; }
   .pc-label { opacity: 1; transform: none; }
-  .pc-frame { clip-path: none; }
   .pc-dots-d { opacity: 1; }
 }
 `;
