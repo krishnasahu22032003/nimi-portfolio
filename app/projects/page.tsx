@@ -20,20 +20,34 @@ const grotesk = Familjen_Grotesk({ subsets: ["latin"], weight: ["500"], display:
 /* -------------------------------------------------------------------------
  * PROJECTS – 4 vertical + 4 horizontal, alternating (V H V H …)
  * ---------------------------------------------------------------------- */
-type Project = { slug: string; title: string; orientation: "v" | "h"; img: string; href: string };
+type Project = {
+  slug: string;
+  title: string;
+  orientation: "v" | "h";
+  img: string;
+  href: string;
+  soon: boolean;
+};
 
 const seedImg = (seed: string, o: "v" | "h") =>
   `https://picsum.photos/seed/${seed}/${o === "v" ? "1100/1600" : "1600/900"}`;
 
 const LOCAL_IMAGES: Record<string, string> = {
   one: "/projects/project-one.jpg",
-  two:"/projects/project-two.png",
-  three:"/projects/project-three.png",
+  two: "/projects/project-two.png",
+  three: "/projects/project-three.png",
   four: "/projects/project-four.png",
-  five:"projects/project-five.png",
-  seven:"projects/project-seven.png",
-  eight:"/projects/project-eight.png",
+  five: "/projects/project-five.png",
+  seven: "/projects/project-seven.png",
+  eight: "/projects/project-eight.png",
 };
+
+/* COMING SOON — projects 3, 5, 6, 7.
+   These frames show the photo faded, "COMING SOON" in the centre, no flower / label animation
+   and they are NOT clickable. To publish one later, just delete its slug from this list. */
+const COMING_SOON = ["three", "five", "six", "seven"];
+const COMING_SOON_LABEL = "COMING SOON";
+const COMING_SOON_OPACITY = 0.15; // 85% transparency → 15% opacity
 
 const PROJECTS: Project[] = [
   { slug: "one", title: "Project One", orientation: "v" },
@@ -49,6 +63,7 @@ const PROJECTS: Project[] = [
   orientation: p.orientation as "v" | "h",
   img: LOCAL_IMAGES[p.slug] ?? seedImg(`nimi-${p.slug}`, p.orientation as "v" | "h"),
   href: `/projects/${p.slug}`,
+  soon: COMING_SOON.includes(p.slug),
 }));
 
 const N = PROJECTS.length;
@@ -154,7 +169,7 @@ const currentY = (el: HTMLElement) => {
 export default function ProjectsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const frameRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const frameRefs = useRef<(HTMLElement | null)[]>([]);
   const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
 
   const api = useRef({
@@ -424,7 +439,7 @@ export default function ProjectsSection() {
     void el.offsetWidth; // restart the animation
     a.classList.add("is-in");
   };
-//update
+
   const labelLeave = (e: React.PointerEvent<HTMLAnchorElement>) => {
     if (e.pointerType !== "mouse") return;
     const a = e.currentTarget;
@@ -461,9 +476,60 @@ export default function ProjectsSection() {
         {LOOP.map((p, i) => {
           const v = p.orientation === "v";
           const isMain = i >= N && i < N * 2; // only the middle copy is exposed to AT / keyboard
+          const frameKey = `${p.slug}-${Math.floor(i / N)}`;
+          const frameStyle = {
+            width: `calc(var(--u) * ${v ? V_W : H_W})`,
+            height: `calc(var(--u) * ${v ? V_H : H_H})`,
+            ["--i" as string]: i % N,
+          } as React.CSSProperties;
+
+          /* the photo: PARALLAX × the frame's width, centred; JS slides it sideways while the carousel moves
+             (same as Key features). max-w-none stops Tailwind's img { max-width: 100% } from shrinking it. */
+          const photo = (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              ref={(el) => {
+                imgRefs.current[i] = el;
+              }}
+              src={p.img}
+              alt={isMain ? p.title : ""}
+              draggable={false}
+              loading="eager"
+              className="pointer-events-none absolute top-0 h-full max-w-none select-none object-cover"
+              style={{
+                width: `${PARALLAX * 100}%`,
+                left: `${(PARALLAX - 1) * -50}%`,
+                objectPosition: "center center",
+                willChange: "transform",
+                opacity: p.soon ? COMING_SOON_OPACITY : 1,
+              }}
+            />
+          );
+
+          /* ---------- COMING SOON frame: faded photo, centred text, no link, no flower ---------- */
+          if (p.soon) {
+            return (
+              <div
+                key={frameKey}
+                ref={(el) => {
+                  frameRefs.current[i] = el;
+                }}
+                role="group"
+                aria-label={`${p.title}: ${COMING_SOON_LABEL.toLowerCase()}`}
+                aria-hidden={isMain ? undefined : true}
+                className="ps-frame ps-soon relative block shrink-0 cursor-default select-none overflow-hidden bg-white"
+                style={frameStyle}
+              >
+                {photo}
+                <span className="ps-soon-label">{COMING_SOON_LABEL}</span>
+              </div>
+            );
+          }
+
+          /* ---------- regular, clickable frame ---------- */
           return (
             <Link
-              key={`${p.slug}-${Math.floor(i / N)}`}
+              key={frameKey}
               href={p.href}
               ref={(el) => {
                 frameRefs.current[i] = el;
@@ -476,31 +542,9 @@ export default function ProjectsSection() {
               onPointerEnter={labelEnter}
               onPointerLeave={labelLeave}
               className="ps-frame relative block shrink-0 overflow-hidden bg-[#efefef]"
-              style={{
-                width: `calc(var(--u) * ${v ? V_W : H_W})`,
-                height: `calc(var(--u) * ${v ? V_H : H_H})`,
-                ["--i" as string]: i % N,
-              }}
+              style={frameStyle}
             >
-              {/* The photo is PARALLAX × the frame's width, centred; JS slides it sideways while the carousel moves
-                  (same as Key features). max-w-none stops Tailwind's img { max-width: 100% } from shrinking it. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                ref={(el) => {
-                  imgRefs.current[i] = el;
-                }}
-                src={p.img}
-                alt={isMain ? p.title : ""}
-                draggable={false}
-                loading="eager"
-                className="pointer-events-none absolute top-0 h-full max-w-none select-none object-cover"
-                style={{
-                  width: `${PARALLAX * 100}%`,
-                  left: `${(PARALLAX - 1) * -50}%`,
-                  objectPosition: "center center",
-                  willChange: "transform",
-                }}
-              />
+              {photo}
 
               {/* flower + label: anchored to the exact centre of the frame */}
               <div className="ps-hover" aria-hidden="true">
@@ -533,6 +577,19 @@ export default function ProjectsSection() {
         @keyframes ps-in { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
         .ps-frame:focus { outline: none; }
         .ps-frame:focus-visible { outline: 2px solid #000; outline-offset: -2px; }
+
+        /* COMING SOON — same font, size, weight, tracking and case as the "OPEN PROJECT" label,
+           in solid black, optically centred in the frame. The padding-left cancels the trailing
+           letter-spacing so the text sits exactly in the middle. */
+        .ps-soon-label {
+          position: absolute; inset: 0; z-index: 2;
+          display: flex; align-items: center; justify-content: center;
+          padding-left: .02em;
+          pointer-events: none; white-space: nowrap; text-align: center;
+          font-size: 12px; line-height: 1.5; font-weight: 500;
+          letter-spacing: .02em; text-transform: uppercase;
+          color: #000;
+        }
 
         /* overlay — zero-size anchor at the frame's centre; difference blend = black on light, white on dark */
         .ps-hover {
