@@ -42,12 +42,24 @@ const LOCAL_IMAGES: Record<string, string> = {
   eight: "/projects/project-eight.png",
 };
 
+/* WHICH PART OF EACH PHOTO STAYS VISIBLE (CSS object-position: "x y").
+   A photo only gets cropped when its shape differs from its frame
+   (vertical frame = 32:41, horizontal frame = 16:9).
+   · one (Seesaw)  → "50% 100%" keeps the BOTTOM edge (the base of the seesaw) in view
+   · two (Chair)   → "50% 0%"   keeps the TOP edge (the top of the chair) in view
+   Anything not listed is centred. Nudge the second number: 0% = top · 50% = centre · 100% = bottom. */
+const IMAGE_POSITION: Record<string, string> = {
+  one: "50% 100%",
+  two: "50% 0%",
+};
+
 /* COMING SOON — projects 3, 5, 6, 7.
    These frames show the photo faded, "COMING SOON" in the centre, no flower / label animation
    and they are NOT clickable. To publish one later, just delete its slug from this list. */
 const COMING_SOON = ["three", "five", "six", "seven"];
 const COMING_SOON_LABEL = "COMING SOON";
-const COMING_SOON_OPACITY = 0.15; // 85% transparency → 15% opacity
+/* Canva "Transparency 85" = 85% visible. (Was 0.15, which was too faded.) */
+const COMING_SOON_OPACITY = 0.85;
 
 const PROJECTS: Project[] = [
   { slug: "one", title: "Project One", orientation: "v" },
@@ -81,12 +93,10 @@ const H_H = 27; // horizontal frame height (unchanged)
 const EASE = 0.085; // slider smoothing (lower = floatier)
 const WHEEL_SPEED = 1.15; // wheel px -> slider px
 
-/* PARALLAX — same effect as the Key features page.
-   The photo is drawn PARALLAX × the frame's width, and while the carousel moves it glides left / right
-   INSIDE its frame (the frame itself never changes size).
-   1.18 → the photo can drift ±9% of the frame width (same value as Key features).
-   Raise to 1.24 for a stronger effect · 1 = no drift. */
-const PARALLAX = 1.18;
+/* PARALLAX — 1 = NO image motion: every photo sits exactly inside its frame, never zoomed, never drifting.
+   (Values above 1 draw the photo wider than its frame and slide it sideways, which crops it.
+   Client wants no motion and no extra cropping → keep this at 1.) */
+const PARALLAX = 1;
 
 const LABEL = "OPEN PROJECT";
 
@@ -194,6 +204,7 @@ export default function ProjectsSection() {
     const s = api.current;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const drift = AUTO_DRIFT && !reduce;
+    const moveImages = PARALLAX > 1 && !reduce; // PARALLAX = 1 → photos never move inside their frames
     let vw = window.innerWidth;
     let last = 0;
     let snapTimer: number | undefined;
@@ -249,23 +260,18 @@ export default function ProjectsSection() {
     const render = () => {
       track.style.transform = `translate3d(${vw / 2 - s.f}px,0,0)`;
       const L = s.loop;
-      s.centers.forEach((c, i) => {
-        const img = imgRefs.current[i];
-        if (!img) return;
-        if (reduce) {
-          img.style.transform = "";
-          return;
-        }
-        let d = c - s.f; // frame centre relative to the screen centre (px)
-        if (L) d = mod(d + L / 2, L) - L / 2; // wrap-safe distance → no parallax jump at the seam
-        /* photo drift — exactly as on Key features:
-           p = -1 (frame at the left edge of the screen) … 0 (centre) … +1 (right edge).
-           The photo is PARALLAX × wider than its frame and slides sideways by up to ±(PARALLAX − 1) / 2 of the frame width. */
-        const w = s.widths[i] ?? 0;
-        const p = clamp(d / (vw / 2 + w / 2), -1, 1);
-        const maxShift = ((PARALLAX - 1) / 2) * w;
-        img.style.transform = `translate3d(${(-p * maxShift).toFixed(2)}px,0,0)`;
-      });
+      if (moveImages) {
+        s.centers.forEach((c, i) => {
+          const img = imgRefs.current[i];
+          if (!img) return;
+          let d = c - s.f; // frame centre relative to the screen centre (px)
+          if (L) d = mod(d + L / 2, L) - L / 2; // wrap-safe distance → no parallax jump at the seam
+          const w = s.widths[i] ?? 0;
+          const p = clamp(d / (vw / 2 + w / 2), -1, 1);
+          const maxShift = ((PARALLAX - 1) / 2) * w;
+          img.style.transform = `translate3d(${(-p * maxShift).toFixed(2)}px,0,0)`;
+        });
+      }
       s.active = nearest(s.f);
     };
 
@@ -280,6 +286,8 @@ export default function ProjectsSection() {
       s.f = s.target = s.centers[s.active] ?? 0;
       wrap();
       render();
+      // the track starts hidden (so frames never flash at the wrong spot) → show it, no animation
+      track.style.visibility = "visible";
     };
 
     const tick = (now: number) => {
@@ -472,7 +480,12 @@ export default function ProjectsSection() {
     >
       <h2 className="sr-only">Projects</h2>
 
-      <div ref={trackRef} className="ps-track flex w-max items-center" style={{ willChange: "transform" }}>
+      {/* visibility:hidden until the slider has measured itself → no flash, no intro animation */}
+      <div
+        ref={trackRef}
+        className="ps-track flex w-max items-center"
+        style={{ willChange: "transform", visibility: "hidden" }}
+      >
         {LOOP.map((p, i) => {
           const v = p.orientation === "v";
           const isMain = i >= N && i < N * 2; // only the middle copy is exposed to AT / keyboard
@@ -483,8 +496,8 @@ export default function ProjectsSection() {
             ["--i" as string]: i % N,
           } as React.CSSProperties;
 
-          /* the photo: PARALLAX × the frame's width, centred; JS slides it sideways while the carousel moves
-             (same as Key features). max-w-none stops Tailwind's img { max-width: 100% } from shrinking it. */
+          /* the photo: exactly the frame's size (PARALLAX = 1) → no zoom, no drift, no extra cropping.
+             max-w-none stops Tailwind's img { max-width: 100% } from interfering if PARALLAX is ever raised. */
           const photo = (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -499,8 +512,8 @@ export default function ProjectsSection() {
               style={{
                 width: `${PARALLAX * 100}%`,
                 left: `${(PARALLAX - 1) * -50}%`,
-                objectPosition: "center center",
-                willChange: "transform",
+                objectPosition: IMAGE_POSITION[p.slug] ?? "center center",
+                willChange: PARALLAX > 1 ? "transform" : undefined,
                 opacity: p.soon ? COMING_SOON_OPACITY : 1,
               }}
             />
@@ -572,9 +585,8 @@ export default function ProjectsSection() {
       </div>
 
       <style>{`
-        /* intro: frames unveil left → right */
-        .ps-frame { animation: ps-in 1.1s cubic-bezier(.77,0,.18,1) both; animation-delay: calc(var(--i) * 70ms); }
-        @keyframes ps-in { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+        /* NOTE: the old "frames unveil left → right" intro animation was removed on purpose —
+           frames are simply there when the page opens. */
         .ps-frame:focus { outline: none; }
         .ps-frame:focus-visible { outline: 2px solid #000; outline-offset: -2px; }
 
@@ -663,7 +675,6 @@ export default function ProjectsSection() {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .ps-frame { animation: none; }
           .ps-flower, .ps-diamond, .ps-solid, .ps-big { transition-duration: .01s !important; transition-delay: 0s !important; }
           .ps-frame.is-in .ps-label-in, .ps-frame.is-out .ps-label-in { animation-duration: .01s !important; animation-delay: 0s !important; }
         }
