@@ -17,6 +17,11 @@
  *   every project renders through this component). 25px of beige above, below and to the left of the photo
  *   → BEIGE_PAD, and the beige STOPS at 71.4% of the way across the photo → BEIGE_REACH.
  *
+ * CONTINUOUS SCROLL + SCROLL COUNTER (all projects)
+ *   · The old page-by-page scroll-snap (html.pd-snap, .pd-page snap-align) is REMOVED, so every project
+ *     scrolls continuously from top to bottom.
+ *   · <ProjectScrollProgress /> shows the "92 %" counter in the bottom-left corner on every project.
+ *
  * Project two / three — what changed in this file:
  *   1. the hero media can be a PHOTO (`project.image`) instead of a video — same frame, same beige panel, same reveal
  *   2. `meta`, `note` and `story` are optional
@@ -87,11 +92,13 @@ import ProjectEnvironment from "./ProjectEnvironment ";
 import ProjectCharacters from "./ProjectCharacters";
 import ProjectPerform from "./ProjectPerform";
 import ProjectInterpret from "./ProjectInterpret";
-import ProjectScene from "./ProjectScene";          // ← ADD
+import ProjectScene from "./ProjectScene";
+import ProjectTargetUser from "./ProjectTargetUser";
+import ProjectNav from "./ProjectNav";
+import ProjectScrollProgress from "./ProjectScrollProgress"; // ← the "92 %" counter, bottom-left, every project
 /* "600" is loaded because the knot page's first paragraph is semibold (and the Echo Pan concept
    page's bold phrase). Without it the browser falls back to 500 (font-synthesis is off below),
    and the text would not match her reference. */
-   import ProjectTargetUser from "./ProjectTargetUser";
 const grotesk = Familjen_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
 
 /* ------------------------------ TUNING ------------------------------ */
@@ -235,17 +242,12 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [count]);
 
-  /* page 1 reveals on mount, page 2 when it scrolls into view; two-page snap on desktop */
+  /* page 1 reveals on mount, page 2 when it scrolls into view.
+     (No scroll-snap any more: every project scrolls continuously.) */
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const pages = Array.from(root.querySelectorAll<HTMLElement>(".pd-page"));
-
-    const html = document.documentElement;
-    const mq = window.matchMedia("(min-width: 821px) and (min-height: 560px)");
-    const applySnap = () => html.classList.toggle("pd-snap", mq.matches);
-    applySnap();
-    mq.addEventListener("change", applySnap);
 
     const io = new IntersectionObserver(
       (entries: IntersectionObserverEntry[]) =>
@@ -268,8 +270,6 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       io.disconnect();
-      mq.removeEventListener("change", applySnap);
-      html.classList.remove("pd-snap");
     };
   }, []);
 
@@ -338,15 +338,15 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
     howItWorks,
     compose,
     environment,
-      characters,
-      interpret,
-      scene,
-       perform,
+    characters,
+    interpret,
+    scene,
+    perform,
     userTesting,
     targetUser,
     whyPuppet,
     iterations,
-        endPage
+    endPage,
   } = project;
 
   return (
@@ -376,6 +376,9 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
         "--badge-k": BADGE_BOTTOM,
       })}
     >
+      {/* the "92 %" scroll counter, bottom-left, on every project (draws itself into <body>) */}
+      <ProjectScrollProgress />
+
       {/* ============================ PAGE 1 — video / photo / slideshow + intro ============================ */}
       <section className="pd-page pd-hero" aria-label={`${project.title} — overview`}>
         {/* .pd-cover wraps the media and carries the beige rectangle behind it */}
@@ -556,25 +559,25 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
 
       {/* ============================ (project eight) PAGE 102 — HOW IT WORKS · BUILD: click the lighter panel to build the theatre.
           The timeline (BUILD · COMPOSE · INTERPRET · PERFORM) is fixed at the top centre while pages 102–108 are on screen. ============================ */}
-{howItWorks ? <ProjectBuild /> : null}
-{compose ? <ProjectCompose data={compose} /> : null}
-{environment ? <ProjectEnvironment /> : null}
+      {howItWorks ? <ProjectBuild /> : null}
+      {compose ? <ProjectCompose data={compose} /> : null}
+      {environment ? <ProjectEnvironment /> : null}
 
-{/* PAGE 107 — PICK YOUR CHARACTERS */}
-{characters ? <ProjectCharacters /> : null}
-{/* (project eight) INTERPRET: three prompt-card decks, click any card to see it fully */}
-{interpret ? <ProjectInterpret data={interpret} /> : null}
-{/* (project eight) PAGES 110–111 — "For example" card → CHANGE THE SCENE: 3D cloud + magnetic elements */}
-{scene ? <ProjectScene data={scene} /> : null}    
-{/* ============================ (project eight) PERFORM: two clips, play / pause / mute ============================ */}
-{perform ? <ProjectPerform data={perform} /> : null}
+      {/* PAGE 107 — PICK YOUR CHARACTERS */}
+      {characters ? <ProjectCharacters /> : null}
+      {/* (project eight) INTERPRET: three prompt-card decks, click any card to see it fully */}
+      {interpret ? <ProjectInterpret data={interpret} /> : null}
+      {/* (project eight) PAGES 110–111 — "For example" card → CHANGE THE SCENE: 3D cloud + magnetic elements */}
+      {scene ? <ProjectScene data={scene} /> : null}
+      {/* ============================ (project eight) PERFORM: two clips, play / pause / mute ============================ */}
+      {perform ? <ProjectPerform data={perform} /> : null}
       {/* ============================ (project eight) PAGE 109 — USER TESTING: hover a number, the video + texts change ============================ */}
       {userTesting ? <ProjectUserTesting data={userTesting} /> : null}
-            {/* ============================ (project eight) TARGET USER: age bar + three age-group cards ============================ */}
+      {/* ============================ (project eight) TARGET USER: age bar + three age-group cards ============================ */}
       {targetUser ? <ProjectTargetUser data={targetUser} /> : null}
-            {/* ============================ (project eight) PAGE 115 — WHY PUPPET THEATRE ? ============================ */}
+      {/* ============================ (project eight) PAGE 115 — WHY PUPPET THEATRE ? ============================ */}
       {whyPuppet ? <ProjectWhy data={whyPuppet} /> : null}
-           {iterations ? <ProjectIterations data={iterations} hold={!!endPage} /> : null}
+      {iterations ? <ProjectIterations data={iterations} hold={!!endPage} /> : null}
 
       {/* ============================ (project eight) END: video in a frame, slides over the last Iterations slide after a pause ============================ */}
       {endPage ? <ProjectEnd data={endPage} /> : null}
@@ -628,6 +631,8 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
 
       {/* ============================ PAGE 9 (project three) — END: two videos, arrows to switch ============================ */}
       {echoEnd ? <ProjectEchoEnd data={echoEnd} /> : null}
+            {/* END OF EVERY PROJECT: ← Back to Overview · Next project → (curated order, data/projectOrder.ts) */}
+      <ProjectNav />
 
       <noscript>
         <style>{`.pd-reveal{opacity:1!important;transform:none!important}.pd-video{clip-path:none!important}.pd-video-el{opacity:1!important;transform:none!important}.pd-slides{transform:none!important}.pd-arrow{opacity:1!important}`}</style>
@@ -639,10 +644,9 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
 }
 
 /* Static CSS — every tunable arrives as a custom property, so there is nothing to interpolate
-   (except BADGE_ABSOLUTE_FROM, which a media query cannot read from a variable). */
+   (except BADGE_ABSOLUTE_FROM, which a media query cannot read from a variable).
+   NOTE: all scroll-snap rules were removed on purpose → continuous scrolling on every project. */
 const CSS = `
-html.pd-snap { scroll-snap-type: y mandatory; }
-
 .pd-root {
   container-type: inline-size;
   background: #fff; color: var(--ink);
@@ -653,7 +657,6 @@ html.pd-snap { scroll-snap-type: y mandatory; }
 .pd-page {
   --page-h: max(100svh, 560px);
   position: relative; box-sizing: border-box;
-  scroll-snap-align: start; scroll-snap-stop: always;
 }
 
 .pd-block { display: block; }
@@ -843,7 +846,6 @@ html.pd-snap { scroll-snap-type: y mandatory; }
 
 /* ---------- ≤820px: single column ---------- */
 @media (max-width: 820px) {
-  .pd-page { scroll-snap-align: none; scroll-snap-stop: normal; }
   .pd-hero {
     --vid-w: min(100%, calc(72svh * 0.8146));
     height: auto; padding: var(--header-h) 16px 40px;

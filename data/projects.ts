@@ -277,7 +277,7 @@ export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
     tags: "Instrument Design · Sound Exploration · Material Studies",
     /* page 1 has only these three lines → no `meta`, no `note` */
     image: {
-      src: "/projects/echo-pan/hero.jpg", // 2576 × 1375 px landscape render
+      src: "/projects/echo-pan/hero1.png", // 2576 × 1375 px landscape render
       alt: "Echo Pan: a black flute joined to a row of five walnut and curly maple pan pipes on a soft peach backdrop",
       /* The render is landscape but the frame is portrait (0.8146), so cover-cropping shows only ~43.5% of
          the width. 63% slides the crop to the right: the flute enters from the left edge and the pipes
