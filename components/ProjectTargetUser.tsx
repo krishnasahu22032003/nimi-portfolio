@@ -16,7 +16,8 @@
  *
  * CARDS
  *   · the first three bullets of every card are MEDIUM weight (BULLET_WEIGHT)
- *   · the "Outcome" bullet of EVERY card starts at the same height (OUTCOME_Y), so the three line up
+ *   · card text is 15px (was 14px) — client asked for bigger text
+ *   · the "Outcome" bullet of EVERY card is pushed to the card's bottom without overlapping the bullets
  *
  * Data: data/puppetTargetUser.ts
  * Phones (≤820px): the bar scrolls sideways if needed, the three cards stack.
@@ -61,7 +62,6 @@ const HEAD_R = 38; // radius of the header's lower corners
 const HEAD_PAD = 47; // heading text: distance from the card's left edge
 const LIST_Y = 105; // top of the bullet list, from the card's top
 const LIST_X = 60; // bullet text: distance from the card's left edge
-const OUTCOME_Y = 261; // top of the "Outcome" bullet, from the card's top — the SAME in all three cards
 const BULLET_WEIGHT = 500; // the first three bullets: 500 = medium, 600 = semibold
 
 /* colours (her codes) */
@@ -121,7 +121,6 @@ export default function ProjectTargetUser({ data }: { data: TargetUserData }) {
         "--tu-hpad": HEAD_PAD,
         "--tu-ly": LIST_Y,
         "--tu-lx": LIST_X,
-        "--tu-oy": OUTCOME_Y,
         "--tu-bw-weight": BULLET_WEIGHT,
         "--tu-orange": ORANGE,
         "--tu-gold": LINE_GOLD,
@@ -272,25 +271,30 @@ const CSS = `
   font-size: calc(21 * var(--cu)); line-height: 1.2; font-weight: 400; font-style: italic; letter-spacing: 0;
   color: #2B2B2B; white-space: nowrap;
 }
+
+/* bullet list — 15px text (was 14px). A flex column: the Outcome line sits at the bottom of the card
+   (margin-top:auto) but can never overlap the bullets above it. */
 .tu-list {
-  list-style: none; margin: 0; padding: 0; position: absolute; right: calc(18 * var(--cu)); left: 0;
+  list-style: none; margin: 0; padding: 0; position: absolute;
+  left: 0; right: calc(24 * var(--cu));
   top: calc((var(--tu-ly) - 2) * var(--cu));
+  bottom: calc(14 * var(--cu));
+  display: flex; flex-direction: column;
 }
 .tu-list li {
   position: relative; padding-left: calc((var(--tu-lx) - 2) * var(--cu));
-  font-size: max(12px, calc(14 * var(--cu))); line-height: calc(26 * var(--cu)); font-weight: var(--tu-bw-weight); letter-spacing: 0; color: var(--tu-body);
+  font-size: max(14.5px, calc(15 * var(--cu)));
+  line-height: max(24px, calc(25 * var(--cu)));
+  font-weight: var(--tu-bw-weight); letter-spacing: 0; color: var(--tu-body);
 }
-.tu-list li::before {                                   /* the bullet */
+.tu-list li::before {                                   /* the bullet, centred on the first line */
   content: ""; position: absolute; border-radius: 50%; background: var(--tu-body);
-  width: calc(5 * var(--cu)); height: calc(5 * var(--cu)); min-width: 4px; min-height: 4px;
-  left: calc(41 * var(--cu)); top: calc(10.5 * var(--cu));
+  width: max(5px, calc(5 * var(--cu))); height: max(5px, calc(5 * var(--cu)));
+  left: calc(41 * var(--cu));
+  top: calc(max(24px, 25 * var(--cu)) / 2 - max(5px, 5 * var(--cu)) / 2);
 }
-/* the OUTCOME bullet: pinned to the same height in all three cards (regular weight) */
-.tu-list li.tu-outcome {
-  position: absolute; left: 0; right: 0;
-  top: calc((var(--tu-oy) - var(--tu-ly)) * var(--cu));
-  font-weight: 400;
-}
+/* the OUTCOME bullet: pushed to the bottom of every card, so all three line up (regular weight) */
+.tu-list li.tu-outcome { margin-top: auto; font-weight: 400; }
 
 /* ≥1280px: DESIGN MODE — every string is exactly one line, as she broke it in Canva */
 @media (min-width: 1280px) { .tu-ln { display: block; white-space: nowrap; } }
@@ -311,9 +315,9 @@ const CSS = `
   .tu-nums li { font-size: 18px; line-height: 24px; }
   .tu-card { width: 100%; height: auto; margin: 0 0 20px; border-radius: 30px; padding-bottom: 20px; }
   .tu-head { position: relative; height: auto; padding: 18px 24px; border-radius: 0 0 26px 26px; font-size: 20px; white-space: normal; }
-  .tu-list { position: relative; top: auto; right: auto; padding: 22px 20px 0 0; }
-  .tu-list li { padding-left: 42px; font-size: 14px; line-height: 24px; }
-  .tu-list li::before { left: 24px; top: 9.5px; }
-  .tu-list li.tu-outcome { position: relative; top: auto; left: auto; right: auto; margin-top: 16px; }
+  .tu-list { position: relative; top: auto; right: auto; bottom: auto; display: block; padding: 22px 20px 0 0; }
+  .tu-list li { padding-left: 42px; font-size: 15px; line-height: 25px; }
+  .tu-list li::before { left: 24px; top: 10px; }
+  .tu-list li.tu-outcome { position: relative; top: auto; bottom: auto; left: auto; right: auto; margin-top: 16px; }
 }
 `;

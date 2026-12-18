@@ -18,24 +18,23 @@
  *
  *   Photos change instantly (no cross-fade, no slide). Dots / arrows / keys jump straight to the target.
  *
+ * CHANGE v5 — page jumped between the story page and FORM EXPLORATION (Concept was skipped)
+ *   Cause: the page uses  html { scroll-snap-type: y mandatory }  but the invisible step markers (.pc-snap)
+ *   had NO scroll-snap-align, so the browser found no stop inside this section and snapped to the nearest
+ *   page that has one (the story page or Form Exploration). Every .pc-snap is now a real snap stop
+ *   (scroll-snap-align: start + scroll-snap-stop: always) → one wheel / swipe = exactly one step.
+ *
+ * CHANGE v5 — nothing animates when someone ARRIVES. The label, both photos and the dots are simply there.
+ *   The only motion left is the scroll-driven one: the photo that is not in the current step slides off,
+ *   the next one slides on.
+ *
  * CHANGE v4 — the photos no longer "come up from the bottom" when someone arrives at this section.
- *   They are simply there. (Only the .pc-frame clip-path reveal was removed — every other animation,
- *   timing and behaviour is exactly as before.)
  *
  * FIX v3 — "the story must ALWAYS start with the LEFT sequence" (scrolling up from FORM EXPLORATION)
- *   What was going wrong: on re-entry from below, the page sat on the END step (10), so the next bit of
- *   upward scroll played step 9 → 8 → 7 … = the RIGHT sequence backwards, then the left one.
- *   The previous fix did ONE teleport to step 0 and never checked that it worked. A single scrollTo can be
- *   ignored / overridden (trackpad momentum, scroll-snap re-snapping, browser scroll restoration).
- *   Now:
- *     1. While the section is BELOW the screen (FORM EXPLORATION on screen) the stage is forced to the
- *        both-photos layout and a "pending reset" flag is raised.
- *     2. The moment the stage is pinned again with the flag raised, we teleport to step 0 and VERIFY it on the
- *        next scroll sample. If it didn't land (still on a later step), we retry (max RESET_TRIES).
- *     3. Scroll-snap is switched off for SNAP_HOLD_MS after every teleport (was 2 frames — too short, the
- *        browser could snap straight back to the end step).
- *     4. The flag is only cleared when the reset is confirmed, or the user is back above the section.
- *   Step 0 looks identical to step 10 (both photos in original layout) so the teleport is invisible.
+ *   While the section is BELOW the screen the stage is forced to the both-photos layout and a "pending
+ *   reset" flag is raised. The moment the stage is pinned again with the flag raised, we teleport to
+ *   step 0 and VERIFY it on the next scroll sample (retry max RESET_TRIES). Scroll-snap is switched off
+ *   for SNAP_HOLD_MS after every teleport. Step 0 looks identical to step 10, so the teleport is invisible.
  *
  * DOTS
  *   - STATIC: the dot rows sit at one fixed spot on the artboard (see DOTS_Y / DOTS_LEFT_X / DOTS_RIGHT_X) —
@@ -487,6 +486,7 @@ function DesktopConcept({ concept }: { concept: ConceptData }) {
       style={cssVars({ "--steps": LAST + 1, "--header-h": `${HEADER_H}px` })}
       aria-label="Concept"
     >
+      {/* one real scroll-snap stop per step (see .pc-snap in the CSS) */}
       <div className="pc-snaps" aria-hidden="true">
         {Array.from({ length: LAST + 1 }, (_, i) => (
           <div key={i} className="pc-snap" />
@@ -615,9 +615,12 @@ const CSS = `
   background: #fff;
 }
 
-/* invisible scroll stops → one wheel / swipe = one step */
+/* invisible scroll stops → one wheel / swipe = one step.
+   IMPORTANT: every stop MUST be a real scroll-snap point. Without scroll-snap-align the page's
+   "scroll-snap-type: y mandatory" found no stop inside this section and snapped straight past it
+   (to the story page or to Form exploration). */
 .pc-snaps { position: absolute; inset: 0; pointer-events: none; }
-.pc-snap  { height: 100svh; }
+.pc-snap  { height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
 
 .pc-stage {
   position: sticky; top: 0; height: 100svh; overflow: hidden; z-index: 0;
@@ -629,20 +632,18 @@ const CSS = `
   transform: translateX(-50%);
 }
 
-/* ---------------------------- label ---------------------------- */
+/* ---------------------------- label ----------------------------
+   No arrival animation: the label is simply there. */
 .pc-label {
   position: absolute; left: calc(231 * var(--u)); top: calc(-4 * var(--u)); margin: 0;
   font-size: calc(18 * var(--u)); line-height: calc(24 * var(--u)); font-weight: 500;
   letter-spacing: 0; color: #000; white-space: nowrap;
-  opacity: 0; transform: translate3d(0, 14px, 0);
-  transition: opacity .9s var(--ease) .1s, transform 1.1s var(--ease) .1s;
 }
-.is-in .pc-label { opacity: 1; transform: none; }
 
 /* ----------------------------- groups ----------------------------- */
 .pc-group {
   position: absolute;
-  /* only the slide-on / slide-off of the whole photo animates — never the size/position swap between images */
+  /* only the slide-on / slide-off of the whole photo animates (on SCROLL) — never the size/position swap between images */
   transition: transform 1.1s var(--ease-io), opacity .7s ease;
   will-change: transform, opacity;
   backface-visibility: hidden;
@@ -659,7 +660,7 @@ const CSS = `
 .pc-left.is-off  { transform: translate3d(calc(-900 * var(--u)), 0, 0); opacity: 0; }
 .pc-right.is-off { transform: translate3d(calc(900 * var(--u)), 0, 0);  opacity: 0; }
 
-/* the frame — NO reveal from the bottom any more: the photo is simply there (v4) */
+/* the frame — NO reveal from the bottom: the photo is simply there */
 .pc-frame {
   position: absolute; inset: 0; overflow: hidden; background: #efefef;
 }
@@ -691,17 +692,17 @@ const CSS = `
 
 /* ---------------------------- dots ----------------------------
    STATIC: absolutely placed on the canvas, outside the photo groups.
-   No transform, no top/left transition, no scale — nothing moves. */
+   No transform, no top/left transition, no scale — nothing moves.
+   Visible from the first moment (no arrival fade); hidden only while their photo is off-screen. */
 .pc-dots { display: flex; }
 .pc-dots-d {
   position: absolute; z-index: 3;
   left: calc(${DOTS_LEFT_X} * var(--u)); top: calc(${DOTS_Y} * var(--u));
   translate: -50% 0;
-  opacity: 0; transition: none;
+  opacity: 1; transition: none;
 }
 .pc-dots-d.pc-dots-r { left: calc(${DOTS_RIGHT_X} * var(--u)); }
-.is-in .pc-dots-d { opacity: 1; }
-.is-in .pc-dots-d.is-off { opacity: 0; pointer-events: none; }
+.pc-dots-d.is-off { opacity: 0; pointer-events: none; }
 
 .pc-dot {
   width: calc(21 * var(--u)); height: calc(22 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; display: block;
@@ -754,8 +755,6 @@ const CSS = `
 .pc-m-cap strong { font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pc-label, .pc-group, .pc-cap, .pc-arrow { transition: none !important; }
-  .pc-label { opacity: 1; transform: none; }
-  .pc-dots-d { opacity: 1; }
+  .pc-group, .pc-cap, .pc-arrow { transition: none !important; }
 }
 `;
