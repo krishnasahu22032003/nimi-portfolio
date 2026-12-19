@@ -57,20 +57,27 @@ const STIFFNESS = 70; // spring: higher = snappier
 const DAMPING = 9; // spring: lower = more bounce
 const PIVOT = "55% 90%"; // rocker pivot (bottom centre of the runner)
 
-/* "These three objects are clickable" cue on the painting, phone and drill.
-   The glow follows only the outline of the three objects, and all three glow
-   TOGETHER (one shared timer drives them).
-   Timeline: wait CUE_DELAY → glow for CUE_MS → rest for CUE_GAP → glow again → … */
-const CUE_DELAY = 6500; // ms after landing before the first glow (6–7 s)
-const CUE_MS = 3500; //    ms each glow round lasts (3–4 s)
+type Id = "about" | "contact" | "projects";
+
+/* ───── CUE TEST ─────
+   CUE_MODE "blink" = the WHOLE object fades down and back up (only BLINK_TARGETS blink)
+   CUE_MODE "glow"  = the earlier outline glow on all three objects
+   BLINK_TARGETS: which object(s) blink while testing.
+     "about" = painting · "contact" = phone · "projects" = drill */
+const CUE_MODE: "blink" | "glow" = "blink";
+const BLINK_TARGETS: Id[] = ["about"];
+const BLINK_MIN = 0.25; // lowest opacity of a blink (0 = fully vanishes, 1 = no blink)
+
+/* Timeline: wait CUE_DELAY → cue for CUE_MS → rest for CUE_GAP → cue again → … */
+const CUE_DELAY = 6500; // ms after landing before the first round (6–7 s)
+const CUE_MS = 3500; //    ms each round lasts (3–4 s)
 const CUE_GAP = 6000; //   ms of rest between rounds
-const CUE_PULSES = 3; //   gentle fade-in / fade-out pulses inside each round
+const CUE_PULSES = 3; //   blinks (or glow pulses) inside each round
 
 /* -------------------------------------------------------------------------
  * HOTSPOTS – invisible hit areas (artwork px) around object + hand
  * ---------------------------------------------------------------------- */
 type Pt = [number, number];
-type Id = "about" | "contact" | "projects";
 
 const toClip = (pts: Pt[]) =>
   `polygon(${pts
@@ -140,9 +147,8 @@ export default function MoveAroundSection() {
 
   const label = HOTSPOTS.find((h) => h.id === active)?.label ?? "Move around";
 
-  /* Repeating cue, driven by ONE timer so the three objects always glow in
-     step. The timer writes a single value (--cue, 0…1) on the section; the
-     painting, phone and drill all read that same value for their glow.
+  /* Repeating cue, driven by ONE timer. It writes a single value (--cue, 0…1)
+     on the section; the blink / glow reads it.
      First round after CUE_DELAY, each round lasts CUE_MS, then a rest of
      CUE_GAP, then it starts again. */
   useEffect(() => {
@@ -301,16 +307,21 @@ export default function MoveAroundSection() {
   );
 
   /* moving layer of an object: pops / rings / vibrates only while active.
-     While a cue round is running (and the object isn't hovered) it glows,
-     reading the shared --cue value, so all three are always in step. */
+     While a cue round is running (and the object isn't hovered) it blinks
+     (whole object) or glows (outline), reading the shared --cue value. */
   const mover = (k: "phone" | "paint" | "drill", id: Id, origin: string) => {
-    const glowing = cue && active !== id;
+    const cueing =
+      cue && active !== id && (CUE_MODE === "glow" || BLINK_TARGETS.includes(id));
     return layer(
       k,
-      `hs-layer ${active === id ? ACTIVE_CLASS[id] : glowing ? "hs-cue" : ""}`,
+      `hs-layer ${active === id ? ACTIVE_CLASS[id] : cueing ? (CUE_MODE === "blink" ? "hs-blink" : "hs-cue") : ""}`,
       { transformOrigin: origin }
     );
   };
+
+  /* The drill has a static copy underneath so no gap shows while it vibrates.
+     That copy would hide a drill blink, so it is skipped while the drill blinks. */
+  const drillBlinking = cue && CUE_MODE === "blink" && BLINK_TARGETS.includes("projects") && active !== "projects";
 
   return (
     <section
@@ -359,7 +370,7 @@ export default function MoveAroundSection() {
             />
 
             {/* Static copy of the drill: guarantees no gap shows while it vibrates */}
-            {layer("drill")}
+            {!drillBlinking && layer("drill")}
 
             {/* Moving objects */}
             {mover("phone", "contact", "41% 65%")}
@@ -503,11 +514,13 @@ export default function MoveAroundSection() {
           100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); }
         }
 
-        /* Cue (painting, phone, drill): a faint warm glow that traces the
-           object's own outline. drop-shadow follows the cut-out's edge, so
-           nothing glows on the girl, bench or background.
-           --cue (0…1) is written by ONE timer on the section, so all three
-           objects always glow at exactly the same moment and strength. */
+        /* BLINK: the whole object fades down to ${BLINK_MIN} opacity and back.
+           --cue (0…1) is written by ONE timer on the section. */
+        .hs-blink {
+          opacity: calc(1 - ${1 - BLINK_MIN} * var(--cue, 0));
+        }
+
+        /* GLOW: a faint warm glow that traces the object's own outline. */
         .hs-cue {
           filter:
             drop-shadow(0 0 calc(var(--art) * .003 * var(--cue, 0)) rgba(255,196,92,calc(.85 * var(--cue, 0))))
