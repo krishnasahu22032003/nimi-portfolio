@@ -57,6 +57,13 @@ const STIFFNESS = 70; // spring: higher = snappier
 const DAMPING = 9; // spring: lower = more bounce
 const PIVOT = "55% 90%"; // rocker pivot (bottom centre of the runner)
 
+/* One-time "these are clickable" glow on the painting, phone and drill.
+   Follows only the outline of the three objects. */
+const CUE_DELAY = 7500; // ms after landing before the glow begins (7–8 s)
+const CUE_MS = 4500; //    ms the glow lasts in total (4–5 s)
+const CUE_PULSES = 2; //   number of gentle fade-in / fade-out pulses
+const CUE_KEY = "nimi-hero-cue-seen"; // session flag so it never replays
+
 /* -------------------------------------------------------------------------
  * HOTSPOTS – invisible hit areas (artwork px) around object + hand
  * ---------------------------------------------------------------------- */
@@ -127,9 +134,37 @@ export default function MoveAroundSection() {
   const cursorRef = useRef<HTMLDivElement>(null);
 
   const [active, setActive] = useState<Id | null>(null);
-  const [hinted, setHinted] = useState(true);
+  const [cue, setCue] = useState(false);
 
   const label = HOTSPOTS.find((h) => h.id === active)?.label ?? "Move around";
+
+  /* One-time glow cue: starts after CUE_DELAY, ends after CUE_MS, and is
+     remembered for the session so it never repeats on later visits to "/". */
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(CUE_KEY) === "1";
+    } catch {
+      /* storage unavailable: fall through, still plays once per page load */
+    }
+    if (seen) return;
+
+    let stop = 0;
+    const start = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(CUE_KEY, "1");
+      } catch {
+        /* ignore */
+      }
+      setCue(true);
+      stop = window.setTimeout(() => setCue(false), CUE_MS);
+    }, CUE_DELAY);
+
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(stop);
+    };
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -236,10 +271,7 @@ export default function MoveAroundSection() {
     };
   }, []);
 
-  const engage = (id: Id) => {
-    setActive(id);
-    setHinted(false);
-  };
+  const engage = (id: Id) => setActive(id);
 
   /* one image layer */
   const layer = (k: LayerKey, extra = "", style: React.CSSProperties = {}) => (
@@ -254,16 +286,25 @@ export default function MoveAroundSection() {
     />
   );
 
-  /* moving layer of an object: pops / rings / vibrates only while active */
-  const mover = (k: "phone" | "paint" | "drill", id: Id, origin: string, i: number) =>
-    layer(
+  /* moving layer of an object: pops / rings / vibrates only while active.
+     While the one-time cue is running (and the object isn't hovered) it gets
+     a soft glow that hugs the object's own outline. */
+  const mover = (k: "phone" | "paint" | "drill", id: Id, origin: string) => {
+    const glowing = cue && active !== id;
+    return layer(
       k,
-      `hs-layer ${active === id ? ACTIVE_CLASS[id] : hinted ? "hs-hint" : ""}`,
+      `hs-layer ${active === id ? ACTIVE_CLASS[id] : glowing ? "hs-cue" : ""}`,
       {
         transformOrigin: origin,
-        animationDelay: hinted && active !== id ? `${2.4 + i * 0.4}s` : undefined,
+        ...(glowing
+          ? {
+              animationDuration: `${CUE_MS / CUE_PULSES}ms`,
+              animationIterationCount: CUE_PULSES,
+            }
+          : null),
       }
     );
+  };
 
   return (
     <section
@@ -315,9 +356,9 @@ export default function MoveAroundSection() {
             {layer("drill")}
 
             {/* Moving objects */}
-            {mover("phone", "contact", "41% 65%", 0)}
-            {mover("paint", "about", "49% 49%", 1)}
-            {mover("drill", "projects", "50% 51%", 2)}
+            {mover("phone", "contact", "41% 65%")}
+            {mover("paint", "about", "49% 49%")}
+            {mover("drill", "projects", "50% 51%")}
 
             {/* Fingers + brush stay in front and never move */}
             {layer("phoneOver")}
@@ -456,15 +497,28 @@ export default function MoveAroundSection() {
           100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); }
         }
 
-        /* Idle nudge until first hover: a quick, quiet pulse every few seconds */
-        .hs-hint { animation: hs-hint 6s ease-in-out infinite; }
-        @keyframes hs-hint {
-          0%, 88%, 100% { transform: scale(1); }
-          94% { transform: scale(1.04); }
+        /* One-time cue (painting, phone, drill): a faint warm glow that traces
+           the object's own outline. drop-shadow follows the cut-out's edge, so
+           nothing glows on the girl, bench or background. Size scales with the
+           artwork. Duration + pulse count are set inline from CUE_MS / CUE_PULSES. */
+        .hs-cue {
+          animation-name: hs-cue;
+          animation-timing-function: ease-in-out;
+          animation-fill-mode: both;
+        }
+        @keyframes hs-cue {
+          0%, 100% {
+            filter: drop-shadow(0 0 0 rgba(255,196,92,0)) drop-shadow(0 0 0 rgba(255,168,56,0));
+          }
+          50% {
+            filter:
+              drop-shadow(0 0 calc(var(--art) * .003) rgba(255,196,92,.85))
+              drop-shadow(0 0 calc(var(--art) * .009) rgba(255,168,56,.5));
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .hs-ring, .hs-drill, .hs-hint, .hs-glow, .hs-spark, .hs-label { animation: none; }
+          .hs-ring, .hs-drill, .hs-glow, .hs-spark, .hs-label { animation: none; }
           .hs-spark { display: none; }
         }
       `}</style>

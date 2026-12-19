@@ -1,10 +1,10 @@
 "use client";
-/* Contact page · Canva page 136 (numbers are Canva px on 1440 × 900) */
+/* Contact page · Canva pages 137–138 (numbers are Canva px on 1440 × 900) */
 /* eslint-disable @next/next/no-img-element */
 import { Familjen_Grotesk } from "next/font/google";
 import { useEffect, useRef } from "react";
 
-const font = Familjen_Grotesk({ subsets: ["latin"], weight: ["500", "600"], display: "swap" });
+const font = Familjen_Grotesk({ subsets: ["latin"], weight: ["400", "600"], display: "swap" });
 
 const EMAIL = "work.nimidesai@gmail.com";
 const PHONE = "+919909983363";
@@ -133,6 +133,16 @@ export default function ContactPage() {
     <main ref={page} className={`ct ${font.className}`}>
       <div className="ct-stage">
         <h1>Contact</h1>
+        <div className="ct-lead">
+          <p className="ct-left">
+            <span>For projects, collaborations </span>
+            <span>or just a chat.</span>
+          </p>
+          <p className="ct-right">
+            <span>If you liked what you saw, </span>
+            <span>come say hello.</span>
+          </p>
+        </div>
         <div ref={art} className="ct-art" role="img" aria-label="Nimi’s childhood crayon painting of butterflies, flowers and caterpillars, 2010">
           <img src="/contact/painting-clean.jpg" alt="" />
           <img src="/contact/painting.jpg" alt="" className="ct-original" />
@@ -169,24 +179,43 @@ export default function ContactPage() {
 const CSS = `
 .ct { position: relative; overflow: hidden; height: 100svh; min-height: 560px; background: #fff; display: grid; place-items: center; }
 .ct-stage { --u: min(100vw / 1440, 100svh / 900); position: relative; width: calc(1440 * var(--u)); height: calc(900 * var(--u)); }
-.ct h1 { position: absolute; margin: 0; left: calc(409 * var(--u)); top: calc(145 * var(--u)); font-size: calc(56 * var(--u)); line-height: calc(78 * var(--u)); font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(0,0,0,.2); }
-.ct-art { position: absolute; left: calc(409 * var(--u)); top: calc(256 * var(--u)); width: calc(621 * var(--u)); aspect-ratio: 2548 / 1883; }
+.ct h1, .ct p { margin: 0; }
+
+/* heading: Canva size 36 = 48px, 20% opacity, 67px line spacing */
+.ct h1 { position: absolute; left: calc(409 * var(--u)); top: calc(142 * var(--u)); font-size: calc(48 * var(--u)); line-height: calc(67 * var(--u)); font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(0,0,0,.2); }
+
+/* two lines of copy above the painting: size 12 = 16px, regular weight, 22px line spacing */
+.ct-lead { position: absolute; left: calc(409 * var(--u)); top: calc(221 * var(--u)); width: calc(622 * var(--u)); display: flex; justify-content: space-between; z-index: 2;
+  font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); font-weight: 400; text-transform: uppercase; color: #000; }
+.ct-lead span { display: block; white-space: nowrap; }
+.ct-left { text-align: left; }
+.ct-right { text-align: right; }
+
+.ct-art { position: absolute; left: calc(409 * var(--u)); top: calc(272 * var(--u)); width: calc(622 * var(--u)); aspect-ratio: 2548 / 1883; }
 .ct-art img, .ct-fly img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
 .ct-original { transition: opacity .5s ease; }
 .is-flying .ct-original { opacity: 0; }
-.ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(621 * var(--u)); top: calc(728 * var(--u)); display: flex; gap: calc(32 * var(--u)); z-index: 2; }
-.ct a { font-size: 14px; line-height: 28px; font-weight: 500; color: #000; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
-.ct a:last-child { margin-left: auto; }
+
+/* links: size 12 = 16px, regular weight, left / centre / right under the painting */
+.ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(622 * var(--u)); top: calc(736 * var(--u)); display: grid; grid-template-columns: 1fr auto 1fr; z-index: 2; }
+.ct a { font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); font-weight: 400; color: #000; text-transform: uppercase; text-decoration: none; }
+.ct nav a:first-child { justify-self: start; }
+.ct nav a:nth-child(2) { justify-self: center; }
+.ct nav a:last-child { justify-self: end; }
 .ct a:hover { opacity: .6; }
 .ct a:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+
 .ct-fly { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; opacity: 0; will-change: transform; }
 .is-flying .ct-fly { opacity: 1; }
 
+/* phones: single column, readable sizes */
 @media (max-width: 820px) {
   .ct-stage { width: 100%; height: auto; padding: 0 24px; box-sizing: border-box; }
-  .ct h1, .ct-art, .ct nav { position: relative; left: 0; top: 0; width: 100%; }
-  .ct h1 { font-size: 34px; line-height: 44px; margin-bottom: 24px; }
-  .ct nav { gap: 32px; margin-top: 8px; }
-  .ct a { line-height: 44px; }
+  .ct h1, .ct-lead, .ct-art, .ct nav { position: relative; left: 0; top: 0; width: 100%; }
+  .ct h1 { font-size: 36px; line-height: 48px; margin-bottom: 16px; }
+  .ct-lead { flex-direction: column; gap: 8px; margin-bottom: 16px; font-size: 16px; line-height: 22px; }
+  .ct-lead span { display: inline; white-space: normal; }
+  .ct nav { margin-top: 8px; }
+  .ct a { font-size: 16px; line-height: 44px; }
 }
 `;
