@@ -65,7 +65,7 @@ type Id = "about" | "contact" | "projects";
    BLINK_TARGETS: which object(s) blink while testing.
      "about" = painting · "contact" = phone · "projects" = drill */
 const CUE_MODE: "blink" | "glow" = "blink";
-const BLINK_TARGETS: Id[] = ["about"];
+const BLINK_TARGETS: Id[] = ["about", "contact", "projects"];
 const BLINK_MIN = 0.25; // lowest opacity of a blink (0 = fully vanishes, 1 = no blink)
 
 /* Timeline: wait CUE_DELAY → cue for CUE_MS → rest for CUE_GAP → cue again → … */
