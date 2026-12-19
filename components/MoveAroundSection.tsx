@@ -58,11 +58,12 @@ const DAMPING = 9; // spring: lower = more bounce
 const PIVOT = "55% 90%"; // rocker pivot (bottom centre of the runner)
 
 /* "These three objects are clickable" cue on the painting, phone and drill.
-   The glow follows only the outline of the three objects.
-   Timeline: wait CUE_DELAY → blink for CUE_MS → rest for CUE_GAP → blink again → … */
-const CUE_DELAY = 6500; // ms after landing before the first blink (6–7 s)
-const CUE_MS = 3500; //    ms each blink round lasts (3–4 s)
-const CUE_GAP = 6000; //   ms of rest between rounds (the pause before it starts again)
+   The glow follows only the outline of the three objects, and all three glow
+   TOGETHER (one shared timer drives them).
+   Timeline: wait CUE_DELAY → glow for CUE_MS → rest for CUE_GAP → glow again → … */
+const CUE_DELAY = 6500; // ms after landing before the first glow (6–7 s)
+const CUE_MS = 3500; //    ms each glow round lasts (3–4 s)
+const CUE_GAP = 6000; //   ms of rest between rounds
 const CUE_PULSES = 3; //   gentle fade-in / fade-out pulses inside each round
 
 /* -------------------------------------------------------------------------
@@ -139,23 +140,44 @@ export default function MoveAroundSection() {
 
   const label = HOTSPOTS.find((h) => h.id === active)?.label ?? "Move around";
 
-  /* Repeating cue: first round after CUE_DELAY, each round lasts CUE_MS, then a
-     rest of CUE_GAP, then it starts again, and so on while the visitor is on
-     the page. Each round re-applies the class, so the animation restarts. */
+  /* Repeating cue, driven by ONE timer so the three objects always glow in
+     step. The timer writes a single value (--cue, 0…1) on the section; the
+     painting, phone and drill all read that same value for their glow.
+     First round after CUE_DELAY, each round lasts CUE_MS, then a rest of
+     CUE_GAP, then it starts again. */
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
     let timer = 0;
+    let raf = 0;
+    const set = (v: number) => section.style.setProperty("--cue", v.toFixed(3));
 
     const startRound = () => {
       setCue(true);
-      timer = window.setTimeout(endRound, CUE_MS);
+      const t0 = performance.now();
+      const frame = (now: number) => {
+        const k = Math.min((now - t0) / CUE_MS, 1);
+        /* 0 → 1 → 0, repeated CUE_PULSES times; starts and ends at 0 */
+        set(0.5 - 0.5 * Math.cos(2 * Math.PI * CUE_PULSES * k));
+        if (k < 1) raf = requestAnimationFrame(frame);
+        else endRound();
+      };
+      raf = requestAnimationFrame(frame);
     };
+
     const endRound = () => {
+      set(0);
       setCue(false);
       timer = window.setTimeout(startRound, CUE_GAP);
     };
 
+    set(0);
     timer = window.setTimeout(startRound, CUE_DELAY);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   useEffect(() => {
@@ -279,22 +301,14 @@ export default function MoveAroundSection() {
   );
 
   /* moving layer of an object: pops / rings / vibrates only while active.
-     While a cue round is running (and the object isn't hovered) it gets
-     a soft glow that hugs the object's own outline. */
+     While a cue round is running (and the object isn't hovered) it glows,
+     reading the shared --cue value, so all three are always in step. */
   const mover = (k: "phone" | "paint" | "drill", id: Id, origin: string) => {
     const glowing = cue && active !== id;
     return layer(
       k,
       `hs-layer ${active === id ? ACTIVE_CLASS[id] : glowing ? "hs-cue" : ""}`,
-      {
-        transformOrigin: origin,
-        ...(glowing
-          ? {
-              animationDuration: `${CUE_MS / CUE_PULSES}ms`,
-              animationIterationCount: CUE_PULSES,
-            }
-          : null),
-      }
+      { transformOrigin: origin }
     );
   };
 
@@ -489,24 +503,15 @@ export default function MoveAroundSection() {
           100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); }
         }
 
-        /* Repeating cue (painting, phone, drill): a faint warm glow that traces
-           the object's own outline. drop-shadow follows the cut-out's edge, so
-           nothing glows on the girl, bench or background. Size scales with the
-           artwork. Duration + pulse count are set inline from CUE_MS / CUE_PULSES. */
+        /* Cue (painting, phone, drill): a faint warm glow that traces the
+           object's own outline. drop-shadow follows the cut-out's edge, so
+           nothing glows on the girl, bench or background.
+           --cue (0…1) is written by ONE timer on the section, so all three
+           objects always glow at exactly the same moment and strength. */
         .hs-cue {
-          animation-name: hs-cue;
-          animation-timing-function: ease-in-out;
-          animation-fill-mode: both;
-        }
-        @keyframes hs-cue {
-          0%, 100% {
-            filter: drop-shadow(0 0 0 rgba(255,196,92,0)) drop-shadow(0 0 0 rgba(255,168,56,0));
-          }
-          50% {
-            filter:
-              drop-shadow(0 0 calc(var(--art) * .003) rgba(255,196,92,.85))
-              drop-shadow(0 0 calc(var(--art) * .009) rgba(255,168,56,.5));
-          }
+          filter:
+            drop-shadow(0 0 calc(var(--art) * .003 * var(--cue, 0)) rgba(255,196,92,calc(.85 * var(--cue, 0))))
+            drop-shadow(0 0 calc(var(--art) * .009 * var(--cue, 0)) rgba(255,168,56,calc(.5 * var(--cue, 0))));
         }
 
         @media (prefers-reduced-motion: reduce) {

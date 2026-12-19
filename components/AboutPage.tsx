@@ -53,7 +53,7 @@ export default function AboutPage() {
             Resume
           </a>
         </div>
-        <BackArrow href="/" />
+      <BackArrow href="/#explore" />
       </section>
       <style>{CSS}</style>
     </main>

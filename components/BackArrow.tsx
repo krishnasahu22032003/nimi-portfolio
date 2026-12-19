@@ -4,7 +4,7 @@ import ArrowIcon, { ARROW_W, ARROW_H } from "./ArrowIcon";
 /* ───── EDIT HERE ───── */
 const ARROW_COLOR = "#000";
 
-export default function BackArrow({ href = "/", label = "Back to overview" }: { href?: string; label?: string }) {
+export default function BackArrow({ href = "/#explore", label = "Back to overview" }: { href?: string; label?: string }) {
   return (
     <>
       <Link href={href} aria-label={label} className="back-arrow">

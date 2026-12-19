@@ -173,7 +173,7 @@ export default function ContactPage() {
         </div>
       ))}
 
-      <BackArrow href="/" />
+    <BackArrow href="/#explore" />
       <style>{CSS}</style>
     </main>
   );
