@@ -38,6 +38,7 @@ const LOCAL_IMAGES: Record<string, string> = {
   three: "/projects/project-three.png",
   four: "/projects/project-four.png",
   five: "/projects/project-five.png",
+  six:"/projects/project-six.png",
   seven: "/projects/project-seven.png",
   eight: "/projects/project-eight.png",
 };
