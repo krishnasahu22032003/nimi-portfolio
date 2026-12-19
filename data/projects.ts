@@ -5,6 +5,7 @@
  * Hero media: EITHER `video` (project one) OR `image` (project two, three)
  *             OR `gallery` (project eight: auto-changing photo slideshow with arrows).
  * Optional `story`            → page 2 heading + paragraphs (project one).
+ *                               `story.art` puts a full-page illustration behind the text (project one).
  * Optional `statement`        → page 2 centred uppercase statement (project three).
  * Optional `echoConcept`      → page 3 CONCEPT (project three, data/echoConcept.ts).
  * Optional `echoShapes`       → page 4 "What shapes a note?" (project three, data/echoShapes.ts).
@@ -150,11 +151,11 @@ export type ProjectDetailData = {
   /** "USER TESTING" page: hover a number 01–13 → the video and the observation / insight / design direction change (project eight, page 109) */
   /** Pick your characters page — 3D stick puppets */
   characters?: boolean;
-   /** "INTERPRET" page: three prompt-card decks (project eight) */
+  /** "INTERPRET" page: three prompt-card decks (project eight) */
   interpret?: InterpretData;
-    /** pages 110–111: "For example" card → "Change the scene" (3D cloud + magnetic elements) */
+  /** pages 110–111: "For example" card → "Change the scene" (3D cloud + magnetic elements) */
   scene?: SceneData;
-    /** "PERFORM" page: two clips with play / pause / mute (project eight, after Pick your characters) */
+  /** "PERFORM" page: two clips with play / pause / mute (project eight, after Pick your characters) */
   perform?: PerformData;
   userTesting?: UserTestingData;
   targetUser?: TargetUserData;
@@ -162,11 +163,13 @@ export type ProjectDetailData = {
   whyPuppet?: WhyData;
   /** "ITERATIONS & PROTOTYPES": six sticky-stacking colour cards (project eight) */
   iterations?: IterationsData;
-  
+
   endPage?: EndData;
   story?: {
     heading: string[]; // 16 · Medium · #000 — one string per line
     paragraphs: string[][]; // 14 · Regular · #000 — one string per line
+    /** full-page illustration behind the text (project one). Path inside /public. */
+    art?: string;
   };
   /** a single centred uppercase statement page (project three, page 2) */
   statement?: StatementData;
@@ -222,6 +225,8 @@ export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
       position: "50% 50%",
     },
     story: {
+      /* the playground drawing behind the text → put the file at  public/projects/seesaw/playground.png */
+      art: "/projects/seesaw/playground.png",
       heading: ["What happens when a playground memory becomes", "furniture?"],
       paragraphs: [
         [
@@ -366,8 +371,8 @@ export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
     environment: true,
     /* Page 107 — PICK YOUR CHARACTERS */
     characters: true,
-        interpret: PUPPET_INTERPRET,
-         scene: PUPPET_SCENE,   
+    interpret: PUPPET_INTERPRET,
+    scene: PUPPET_SCENE,
     perform: PUPPET_PERFORM,
     /* page 109 — USER TESTING (components/ProjectUserTesting.tsx + data/puppetUserTesting.ts) */
     userTesting: PUPPET_USER_TESTING,

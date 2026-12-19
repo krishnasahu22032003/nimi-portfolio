@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
  *   drill        drill only                   vibrates (a static copy sits
  *                                             underneath so no gap can show)
  *   phone-over   fingers in front of phone    static
- *   paint-over   hand + brush in front        static
+ *   paint-over   hand + brush in front        static (blinks with the canvas)
  *
  * x / y / w / h = where each cropped PNG sits in the 1200 × 1200 artwork.
  * ---------------------------------------------------------------------- */
@@ -62,16 +62,19 @@ type Id = "about" | "contact" | "projects";
 /* ───── CUE TEST ─────
    CUE_MODE "blink" = the WHOLE object fades down and back up (only BLINK_TARGETS blink)
    CUE_MODE "glow"  = the earlier outline glow on all three objects
-   BLINK_TARGETS: which object(s) blink while testing.
+   BLINK_TARGETS: which object(s) blink.
      "about" = painting · "contact" = phone · "projects" = drill */
 const CUE_MODE: "blink" | "glow" = "blink";
 const BLINK_TARGETS: Id[] = ["about", "contact", "projects"];
 const BLINK_MIN = 0.25; // lowest opacity of a blink (0 = fully vanishes, 1 = no blink)
+/* the brush (front layer) blinks together with the painting, so no patch is left behind.
+   Set to false if you only want the canvas to blink. */
+const BLINK_BRUSH = true;
 
 /* Timeline: wait CUE_DELAY → cue for CUE_MS → rest for CUE_GAP → cue again → … */
 const CUE_DELAY = 6500; // ms after landing before the first round (6–7 s)
 const CUE_MS = 3500; //    ms each round lasts (3–4 s)
-const CUE_GAP = 6000; //   ms of rest between rounds
+const CUE_GAP = 15000; //  ms of calm between rounds (was 6000)
 const CUE_PULSES = 3; //   blinks (or glow pulses) inside each round
 
 /* -------------------------------------------------------------------------
@@ -323,6 +326,10 @@ export default function MoveAroundSection() {
      That copy would hide a drill blink, so it is skipped while the drill blinks. */
   const drillBlinking = cue && CUE_MODE === "blink" && BLINK_TARGETS.includes("projects") && active !== "projects";
 
+  /* The brush (front layer) blinks together with the canvas, so its tip doesn't stay solid. */
+  const brushBlinking =
+    BLINK_BRUSH && cue && CUE_MODE === "blink" && BLINK_TARGETS.includes("about") && active !== "about";
+
   return (
     <section
       id="explore"
@@ -377,9 +384,9 @@ export default function MoveAroundSection() {
             {mover("paint", "about", "49% 49%")}
             {mover("drill", "projects", "50% 51%")}
 
-            {/* Fingers + brush stay in front and never move */}
+            {/* Fingers + brush stay in front and never move (the brush blinks with the canvas) */}
             {layer("phoneOver")}
-            {layer("paintOver")}
+            {layer("paintOver", brushBlinking ? "hs-blink" : "")}
 
             {/* Drill bit: glow + sparks */}
             {active === "projects" && (

@@ -22,6 +22,11 @@
  *     scrolls continuously from top to bottom.
  *   · <ProjectScrollProgress /> shows the "92 %" counter in the bottom-left corner on every project.
  *
+ * Project one — page 2 (story):
+ *   · `project.story.art` draws a full-page illustration BEHIND the text (the playground drawing).
+ *     The text block stays centred on top, with the same sizes and justified lines.
+ *     It fades in with the text. On phones it becomes a faint background so the text stays readable.
+ *
  * Project two / three — what changed in this file:
  *   1. the hero media can be a PHOTO (`project.image`) instead of a video — same frame, same beige panel, same reveal
  *   2. `meta`, `note` and `story` are optional
@@ -520,9 +525,26 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
         </div>
       </section>
 
-      {/* ============================ PAGE 2 — story (heading + paragraphs) ============================ */}
+      {/* ============================ PAGE 2 — story (heading + paragraphs, optional illustration behind) ============================ */}
       {story ? (
-        <section className="pd-page pd-story" aria-label={`${project.title} — story`}>
+        <section
+          className={`pd-page pd-story${story.art ? " pd-story--art" : ""}`}
+          aria-label={`${project.title} — story`}
+        >
+          {story.art ? (
+            <Image
+              className="pd-story-art"
+              src={story.art}
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="100vw"
+              quality={90}
+              draggable={false}
+              style={{ objectFit: "cover", objectPosition: "50% 50%" }}
+            />
+          ) : null}
+
           <div className="pd-read">
             <h2 className="pd-heading pd-reveal" style={cssVars({ "--d": 0 })}>
               <Lines lines={story.heading} />
@@ -631,11 +653,12 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
 
       {/* ============================ PAGE 9 (project three) — END: two videos, arrows to switch ============================ */}
       {echoEnd ? <ProjectEchoEnd data={echoEnd} /> : null}
-            {/* END OF EVERY PROJECT: ← Back to Overview · Next project → (curated order, data/projectOrder.ts) */}
+
+      {/* END OF EVERY PROJECT: ← Back to Overview · Next project → (curated order, data/projectOrder.ts) */}
       <ProjectNav />
 
       <noscript>
-        <style>{`.pd-reveal{opacity:1!important;transform:none!important}.pd-video{clip-path:none!important}.pd-video-el{opacity:1!important;transform:none!important}.pd-slides{transform:none!important}.pd-arrow{opacity:1!important}`}</style>
+        <style>{`.pd-reveal{opacity:1!important;transform:none!important}.pd-video{clip-path:none!important}.pd-video-el{opacity:1!important;transform:none!important}.pd-slides{transform:none!important}.pd-arrow{opacity:1!important}.pd-story-art{opacity:1!important}`}</style>
       </noscript>
 
       <style>{CSS}</style>
@@ -810,6 +833,12 @@ const CSS = `
 .pd-heading { margin-bottom: 20px; }
 .pd-body  { display: flex; flex-direction: column; gap: 24px; } /* one blank line between paragraphs */
 
+/* illustration behind the text (project one): fills the page, text stays centred on top */
+.pd-story--art { overflow: hidden; }
+.pd-story-art { z-index: 0; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.is-in .pd-story-art { opacity: var(--art-o, 1); }
+.pd-story--art .pd-read { position: relative; z-index: 1; }
+
 /* ------------------------------ reveal ------------------------------ */
 .pd-reveal {
   opacity: 0; transform: translate3d(0, 14px, 0);
@@ -857,13 +886,14 @@ const CSS = `
   .pd-video { width: 100%; height: auto; aspect-ratio: 694 / 852; }
   .pd-intro { align-self: start; justify-self: start; padding: 0; width: 100%; }
   .pd-story { min-height: 0; place-items: start center; padding: 56px 16px 96px; }
+  .pd-story--art { --art-o: .22; } /* phones: the drawing becomes a faint background so the text stays readable */
   .pd-read  { width: 100%; max-width: 34rem; }
   .pd-badge { --badge: 72px; }
 }
 
 /* reduced motion: no fades or slides, but the slideshow still advances (photos swap instantly) */
 @media (prefers-reduced-motion: reduce) {
-  .pd-reveal, .pd-video, .pd-video-el, .pd-slides, .pd-slide, .pd-arrow, .pd-arrow svg { transition: none !important; }
+  .pd-reveal, .pd-video, .pd-video-el, .pd-slides, .pd-slide, .pd-arrow, .pd-arrow svg, .pd-story-art { transition: none !important; }
   .pd-reveal { opacity: 1; transform: none; }
   .pd-video { clip-path: none; }
   .pd-video-el { transform: none; }
