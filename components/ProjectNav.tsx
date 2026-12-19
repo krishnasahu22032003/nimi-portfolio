@@ -1,23 +1,23 @@
 "use client";
-/* components/ProjectNav.tsx   (or src/components/ProjectNav.tsx)
+/* components/ProjectNav.tsx
  *
- * End-of-project navigation (same idea as the bottom arrows on patrick.work/nba-2k55):
- *   ←  on the LEFT   · hover → "Back to Overview"  → goes to the project carousel (/projects)
- *   →  on the RIGHT  · hover → "Next project"      → goes to the next project in the CURATED order
- *                                                     (data/projectOrder.ts), NOT the carousel order
+ * End-of-project arrows, shown ON the last page of every project (no extra page below the last video):
+ *   ←  LEFT   · "Back to Overview" → /projects
+ *   →  RIGHT  · "Next project"     → next project in the CURATED order (data/projectOrder.ts)
  *
- * · black arrows, drawn as SVG (crisp at any size), the arrow nudges a few px in its direction on hover
- * · the label fades in beside the arrow on hover AND on keyboard focus
- * · touch screens have no hover → the labels are always visible there
- * · the left edge lines up with the project's photo (--video-left), the right edge mirrors it
- * · the current project is read from the URL, so it works for every project without any extra data
- *
- * Rendered once, at the very end of components/ProjectDetail.tsx.
+ * · Fixed to the bottom of the screen and drawn into <body> (so .pd-root's container-type can't trap position:fixed).
+ * · Takes up NO space in the page, so every project ends exactly at its last video.
+ * · Fades in when the visitor reaches the end of the project.
+ * · Arrow = ArrowIcon (same size + thickness as About / Contact). Label size and gap are derived from the arrow height.
+ * · Touch screens have no hover → the labels are always visible there.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Familjen_Grotesk } from "next/font/google";
 import { PROJECT_ORDER } from "../data/projectOrder";
+import ArrowIcon, { ARROW_H } from "./ArrowIcon";
 
 const grotesk = Familjen_Grotesk({ subsets: ["latin"], weight: ["500"], display: "swap" });
 
@@ -25,40 +25,17 @@ const grotesk = Familjen_Grotesk({ subsets: ["latin"], weight: ["500"], display:
 const OVERVIEW_HREF = "/projects"; // the project carousel
 const LABEL_BACK = "Back to Overview";
 const LABEL_NEXT = "Next project";
-const ARROW_W = 56; // px — arrow length (40px on phones, see CSS)
-const ARROW_H = 24; // px
-const ARROW_STROKE = 1.5;
 
-/* next slug in the curated order. An unknown slug (not in the list) → starts the sequence;
-   after the last project → back to the first. */
+const LABEL_SIZE = Math.round(ARROW_H * 0.4); // 16px when the arrow is 40px tall
+const LABEL_GAP = Math.round(ARROW_H * 0.5); //  20px
+const SIDE = 8.56; //   vw — same left edge as the project photo (VIDEO_LEFT in ProjectDetail); right edge mirrors it
+const BOTTOM = "clamp(24px, 6svh, 64px)"; // distance of the arrows from the bottom of the screen
+const END_TOLERANCE = 48; // px from the bottom of the page that counts as "at the end"
+
+/* next slug in the curated order. An unknown slug starts the sequence; after the last project → the first. */
 function nextSlug(current: string): string {
   const i = PROJECT_ORDER.indexOf(current);
   return PROJECT_ORDER[(i + 1) % PROJECT_ORDER.length];
-}
-
-function Arrow({ dir }: { dir: "left" | "right" }) {
-  /* a long thin line with an open head; the left arrow is the right arrow mirrored */
-  return (
-    <svg
-      className="pn-arrow"
-      viewBox={`0 0 ${ARROW_W} ${ARROW_H}`}
-      width={ARROW_W}
-      height={ARROW_H}
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-      style={dir === "left" ? { transform: "scaleX(-1)" } : undefined}
-    >
-      <line x1="1" y1={ARROW_H / 2} x2={ARROW_W - 1} y2={ARROW_H / 2} stroke="currentColor" strokeWidth={ARROW_STROKE} strokeLinecap="round" />
-      <polyline
-        points={`${ARROW_W - 12},${ARROW_H / 2 - 10} ${ARROW_W - 1},${ARROW_H / 2} ${ARROW_W - 12},${ARROW_H / 2 + 10}`}
-        stroke="currentColor"
-        strokeWidth={ARROW_STROKE}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 export default function ProjectNav() {
@@ -66,51 +43,80 @@ export default function ProjectNav() {
   const current = pathname.split("/").filter(Boolean).pop() ?? "";
   const next = nextSlug(current);
 
-  return (
-    <nav className={`pn ${grotesk.className}`} aria-label="Project navigation">
-      <Link href={OVERVIEW_HREF} className="pn-link pn-back" aria-label="Back to overview">
+  const [mounted, setMounted] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  /* show the arrows once the visitor has reached the end of the project (the last video page) */
+  useEffect(() => {
+    const check = () => {
+      const doc = document.documentElement;
+      setAtEnd(window.scrollY + window.innerHeight >= doc.scrollHeight - END_TOLERANCE);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    const ro = new ResizeObserver(check); // the page grows while sections / videos load
+    ro.observe(document.body);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+      ro.disconnect();
+    };
+  }, [pathname]);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <nav className={`pn ${grotesk.className}${atEnd ? " is-on" : ""}`} aria-label="Project navigation">
+      <Link href={OVERVIEW_HREF} className="pn-link pn-back" aria-label="Back to overview" tabIndex={atEnd ? 0 : -1}>
         <span className="pn-arrow-wrap">
-          <Arrow dir="left" />
+          <ArrowIcon dir="left" />
         </span>
         <span className="pn-label">{LABEL_BACK}</span>
       </Link>
 
-      <Link href={`/projects/${next}`} className="pn-link pn-next" aria-label="Next project">
+      <Link href={`/projects/${next}`} className="pn-link pn-next" aria-label="Next project" tabIndex={atEnd ? 0 : -1}>
         <span className="pn-label">{LABEL_NEXT}</span>
         <span className="pn-arrow-wrap">
-          <Arrow dir="right" />
+          <ArrowIcon dir="right" />
         </span>
       </Link>
 
       <style>{CSS}</style>
-    </nav>
+    </nav>,
+    document.body
   );
 }
 
 const CSS = `
 .pn {
-  box-sizing: border-box; width: 100%;
+  position: fixed; left: 0; right: 0; bottom: ${BOTTOM}; z-index: 60;
+  box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between;
-  height: clamp(220px, 40svh, 400px);
-  padding: 0 var(--video-left, 16px);         /* same left edge as the project photo */
-  background: #fff; color: #000;
+  padding: 0 ${SIDE}vw;
+  color: #000;
+  pointer-events: none;                 /* only the two links catch clicks, the video stays usable */
+  opacity: 0; visibility: hidden;
+  transition: opacity .5s ease, visibility 0s linear .5s;
 }
+.pn.is-on { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
 
 .pn-link {
-  display: inline-flex; align-items: center; gap: 20px;
-  padding: 20px 0; color: #000; text-decoration: none;
+  pointer-events: auto;
+  display: inline-flex; align-items: center; gap: ${LABEL_GAP}px;
+  padding: 12px 0; color: #000; text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 .pn-link:focus { outline: none; }
 .pn-link:focus-visible { outline: 2px solid #000; outline-offset: 6px; }
 
-.pn-arrow-wrap { display: block; line-height: 0; }
-.pn-arrow { display: block; transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
-/* the left arrow is mirrored with an inline scaleX(-1), so its nudge is wrapped: move the wrapper instead */
-.pn-arrow-wrap { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+.pn-arrow-wrap { display: block; line-height: 0; transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
 
+/* label size follows the arrow height */
 .pn-label {
-  font-size: 12px; line-height: 18px; font-weight: 500;
+  font-size: ${LABEL_SIZE}px; line-height: 1.2; font-weight: 500;
   letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
   opacity: 0;
   transition: opacity .35s ease, transform .5s cubic-bezier(.22, 1, .36, 1);
@@ -131,13 +137,13 @@ const CSS = `
   .pn-label { opacity: 1; transform: none; }
 }
 
+/* phones: only the side spacing changes; arrow size and thickness stay the same */
 @media (max-width: 820px) {
-  .pn { padding: 0 16px; height: 200px; }
-  .pn-link { gap: 12px; }
-  .pn-arrow { width: 40px; height: auto; }
+  .pn { padding: 0 16px; bottom: 20px; }
+  .pn-link { gap: ${Math.round(LABEL_GAP * 0.6)}px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pn-arrow-wrap, .pn-label { transition: none !important; }
+  .pn, .pn-arrow-wrap, .pn-label { transition: none !important; }
 }
 `;

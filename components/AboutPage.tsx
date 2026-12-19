@@ -1,6 +1,7 @@
 /* About page · Canva page 130. All numbers are Canva px on the 1440 × 900 page. */
 import Image from "next/image";
 import { Familjen_Grotesk } from "next/font/google";
+import BackArrow from "./BackArrow";
 
 const font = Familjen_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
 
@@ -52,6 +53,7 @@ export default function AboutPage() {
             Resume
           </a>
         </div>
+        <BackArrow href="/" />
       </section>
       <style>{CSS}</style>
     </main>
@@ -63,7 +65,7 @@ const CSS = `
 .ab h1, .ab h2, .ab p { margin: 0; }
 
 /* About page (Canva 130) */
-.ab-hero { height: 100svh; min-height: 560px; overflow: hidden; display: grid; place-items: center; }
+.ab-hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; display: grid; place-items: center; }
 .ab-page { --u: min(100vw / 1440, 100svh / 900); position: relative; width: calc(1440 * var(--u)); height: calc(900 * var(--u)); }
 .ab-page > * { position: absolute; }
 
@@ -87,7 +89,7 @@ const CSS = `
 /* phones: single column */
 @media (max-width: 820px) {
   .ab-hero { height: auto; min-height: 0; display: block; overflow: visible; }
-  .ab-page { width: auto; height: auto; padding: 112px 24px 56px; display: grid; grid-template-columns: 1fr auto; row-gap: 24px; }
+  .ab-page { width: auto; height: auto; padding: 112px 24px 104px; display: grid; grid-template-columns: 1fr auto; row-gap: 24px; }
   .ab-page > * { position: static; grid-column: 1 / -1; }
   .ab-big { font-size: 36px; line-height: 48px; }
   .ab-page > .ab-photo { position: relative; width: 100%; height: auto; aspect-ratio: 376 / 508; }

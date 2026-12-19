@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { Familjen_Grotesk } from "next/font/google";
 import { useEffect, useRef } from "react";
+import BackArrow from "./BackArrow";
 
 const font = Familjen_Grotesk({ subsets: ["latin"], weight: ["400", "600"], display: "swap" });
 
@@ -171,6 +172,8 @@ export default function ContactPage() {
           <img src={`/contact/b${i + 1}-body.webp`} alt="" />
         </div>
       ))}
+
+      <BackArrow href="/" />
       <style>{CSS}</style>
     </main>
   );
@@ -198,12 +201,12 @@ const CSS = `
 
 /* links: size 12 = 16px, regular weight, left / centre / right under the painting */
 .ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(622 * var(--u)); top: calc(736 * var(--u)); display: grid; grid-template-columns: 1fr auto 1fr; z-index: 2; }
-.ct a { font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); font-weight: 400; color: #000; text-transform: uppercase; text-decoration: none; }
+.ct nav a { font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); font-weight: 400; color: #000; text-transform: uppercase; text-decoration: none; }
 .ct nav a:first-child { justify-self: start; }
 .ct nav a:nth-child(2) { justify-self: center; }
 .ct nav a:last-child { justify-self: end; }
-.ct a:hover { opacity: .6; }
-.ct a:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+.ct nav a:hover { opacity: .6; }
+.ct nav a:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
 
 .ct-fly { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; opacity: 0; will-change: transform; }
 .is-flying .ct-fly { opacity: 1; }
@@ -216,6 +219,6 @@ const CSS = `
   .ct-lead { flex-direction: column; gap: 8px; margin-bottom: 16px; font-size: 16px; line-height: 22px; }
   .ct-lead span { display: inline; white-space: normal; }
   .ct nav { margin-top: 8px; }
-  .ct a { font-size: 16px; line-height: 44px; }
+  .ct nav a { font-size: 16px; line-height: 44px; }
 }
 `;
