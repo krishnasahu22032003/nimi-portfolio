@@ -16,7 +16,7 @@ const D = "/projects/chandigarh/end";
 
 export const CHAIR_ENDING: EndingData = {
   video: {
-    mp4: `${D}/end1.mp4`,
+    mp4: `${D}/end2.mp4`,
     webm: undefined, // optional: `${D}/end.webm`
     poster: `${D}/end-poster.jpeg`,
     label: "The finished Chandigarh chair, teak and woven cane",
