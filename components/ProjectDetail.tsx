@@ -26,6 +26,7 @@
  *   · `project.story.art` draws a full-page illustration BEHIND the text (the playground drawing).
  *     The text block stays centred on top, with the same sizes and justified lines.
  *     It fades in with the text. On phones it becomes a faint background so the text stays readable.
+ *     From 821px up, the section takes the drawing's own shape, so the drawing is never cropped.
  *
  * Project two / three — what changed in this file:
  *   1. the hero media can be a PHOTO (`project.image`) instead of a video — same frame, same beige panel, same reveal
@@ -203,6 +204,8 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
+  /* width ÷ height of the story illustration, replaced by the real value once it loads */
+  const [artRatio, setArtRatio] = useState(1440 / 900);
   const touchX = useRef<number | null>(null);
 
   const go = useCallback(
@@ -529,6 +532,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
       {story ? (
         <section
           className={`pd-page pd-story${story.art ? " pd-story--art" : ""}`}
+          style={story.art ? cssVars({ "--art-ratio": artRatio }) : undefined}
           aria-label={`${project.title} — story`}
         >
           {story.art ? (
@@ -541,7 +545,11 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
               sizes="100vw"
               quality={90}
               draggable={false}
-              style={{ objectFit: "cover", objectPosition: "50% 50%" }}
+              onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                if (w && h) setArtRatio(w / h);
+              }}
+              style={{ objectFit: "contain", objectPosition: "50% 50%" }}
             />
           ) : null}
 
@@ -835,6 +843,10 @@ const CSS = `
 
 /* illustration behind the text (project one): fills the page, text stays centred on top */
 .pd-story--art { overflow: hidden; }
+/* tablet and desktop: the section has the drawing's own shape, so nothing is cropped */
+@media (min-width: 821px) {
+  .pd-story--art { aspect-ratio: var(--art-ratio); min-height: auto; }
+}
 .pd-story-art { z-index: 0; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .is-in .pd-story-art { opacity: var(--art-o, 1); }
 .pd-story--art .pd-read { position: relative; z-index: 1; }

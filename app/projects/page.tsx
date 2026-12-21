@@ -44,14 +44,14 @@ const LOCAL_IMAGES: Record<string, string> = {
 };
 
 /* WHICH PART OF EACH PHOTO STAYS VISIBLE (CSS object-position: "x y").
-   A photo only gets cropped when its shape differs from its frame
-   (vertical frame = 32:41, horizontal frame = 16:9).
+   A photo only gets cropped when its shape differs from the box it is drawn in.
+   (vertical frame = 32:41, horizontal frame = 16:9; the box is PARALLAX × wider than the frame.)
    · one (Seesaw)  → "50% 100%" keeps the BOTTOM edge (the base of the seesaw) in view
-   · two (Chair)   → "50% 0%"   keeps the TOP edge (the top of the chair) in view
+   · two (Chair)   → "50% 40%"  shares the crop between top and bottom, so the whole chair stays in view
    Anything not listed is centred. Nudge the second number: 0% = top · 50% = centre · 100% = bottom. */
 const IMAGE_POSITION: Record<string, string> = {
   one: "50% 100%",
-  two: "50% 0%",
+  two: "50% 40%",
 };
 
 /* COMING SOON — projects 3, 5, 6, 7.
@@ -94,10 +94,10 @@ const H_H = 27; // horizontal frame height (unchanged)
 const EASE = 0.085; // slider smoothing (lower = floatier)
 const WHEEL_SPEED = 1.15; // wheel px -> slider px
 
-/* PARALLAX — 1 = NO image motion: every photo sits exactly inside its frame, never zoomed, never drifting.
-   (Values above 1 draw the photo wider than its frame and slide it sideways, which crops it.
-   Client wants no motion and no extra cropping → keep this at 1.) */
-const PARALLAX = 1;
+/* PARALLAX — the photo is drawn PARALLAX × the frame's width and drifts left / right inside the frame
+   while the carousel moves (same movement as the Project Eight "Key features" cards).
+   1.12 → ±6% of the frame width. 1.18 = same strength as Key features, but crops more. 1 = no movement. */
+const PARALLAX = 1.12;
 
 const LABEL = "OPEN PROJECT";
 
@@ -205,7 +205,7 @@ export default function ProjectsSection() {
     const s = api.current;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const drift = AUTO_DRIFT && !reduce;
-    const moveImages = PARALLAX > 1 && !reduce; // PARALLAX = 1 → photos never move inside their frames
+    const moveImages = PARALLAX > 1 && !reduce; // photos drift inside their frames (off for reduced motion)
     let vw = window.innerWidth;
     let last = 0;
     let snapTimer: number | undefined;
@@ -497,8 +497,8 @@ export default function ProjectsSection() {
             ["--i" as string]: i % N,
           } as React.CSSProperties;
 
-          /* the photo: exactly the frame's size (PARALLAX = 1) → no zoom, no drift, no extra cropping.
-             max-w-none stops Tailwind's img { max-width: 100% } from interfering if PARALLAX is ever raised. */
+          /* the photo: PARALLAX × the frame's width, centred, so it has room to drift without showing a gap.
+             max-w-none stops Tailwind's img { max-width: 100% } from shrinking it back. */
           const photo = (
             // eslint-disable-next-line @next/next/no-img-element
             <img
