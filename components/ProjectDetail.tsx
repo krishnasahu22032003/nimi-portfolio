@@ -101,6 +101,7 @@ import ProjectInterpret from "./ProjectInterpret";
 import ProjectScene from "./ProjectScene";
 import ProjectTargetUser from "./ProjectTargetUser";
 import ProjectNav from "./ProjectNav";
+import ProjectPagedScroll from "./ProjectPagedScroll";
 import ProjectScrollProgress from "./ProjectScrollProgress"; // ← the "92 %" counter, bottom-left, every project
 /* "600" is loaded because the knot page's first paragraph is semibold (and the Echo Pan concept
    page's bold phrase). Without it the browser falls back to 500 (font-synthesis is off below),
@@ -386,7 +387,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
     >
       {/* the "92 %" scroll counter, bottom-left, on every project (draws itself into <body>) */}
       <ProjectScrollProgress />
-
+  {howItWorks ? <ProjectPagedScroll /> : null}
       {/* ============================ PAGE 1 — video / photo / slideshow + intro ============================ */}
       <section className="pd-page pd-hero" aria-label={`${project.title} — overview`}>
         {/* .pd-cover wraps the media and carries the beige rectangle behind it */}
