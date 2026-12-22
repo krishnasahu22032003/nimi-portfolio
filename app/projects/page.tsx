@@ -1,25 +1,18 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Familjen_Grotesk } from "next/font/google";
 import { useEffect, useRef } from "react";
 
-/* -------------------------------------------------------------------------
- * ASSETS  (PNGs are black; CSS inverts them to white and the overlay uses
- * mix-blend-mode: difference → black on light images, white on dark ones)
- *   public/projects/cursor-small.png    <- Small_.png   (solid small flower)
- *   public/projects/cursor-big.png      <- Big.png      (flower with diamond hole)
- *   public/projects/cursor-diamond.png  <- Diamond.png  (outlined diamond)
- * ---------------------------------------------------------------------- */
-const ICON_SMALL = "/projects/cursor-small.png";
-const ICON_BIG = "/projects/cursor-big.png";
-const ICON_DIAMOND = "/projects/cursor-diamond.png";
+/* ASSETS (black PNGs; CSS inverts them to white and the overlay uses mix-blend-mode: difference) */
+const ICON_SMALL = "/projects/cursor-small.png"; // solid small flower
+const ICON_BIG = "/projects/cursor-big.png"; // flower with diamond hole
+const ICON_DIAMOND = "/projects/cursor-diamond.png"; // outlined diamond
 
 const grotesk = Familjen_Grotesk({ subsets: ["latin"], weight: ["500"], display: "swap" });
 
-/* -------------------------------------------------------------------------
- * PROJECTS – 4 vertical + 4 horizontal, alternating (V H V H …)
- * ---------------------------------------------------------------------- */
+/* PROJECTS – 4 vertical + 4 horizontal, alternating (V H V H …) */
 type Project = {
   slug: string;
   title: string;
@@ -29,37 +22,29 @@ type Project = {
   soon: boolean;
 };
 
-const seedImg = (seed: string, o: "v" | "h") =>
-  `https://picsum.photos/seed/${seed}/${o === "v" ? "1100/1600" : "1600/900"}`;
-
 const LOCAL_IMAGES: Record<string, string> = {
   one: "/projects/project-one.jpg",
   two: "/projects/project-two.png",
   three: "/projects/project-three.png",
   four: "/projects/project-four.png",
   five: "/projects/project-five.png",
-  six:"/projects/project-six2.png",
+  six: "/projects/project-six2.png",
   seven: "/projects/project-seven.png",
   eight: "/projects/project-eight.png",
 };
 
-/* WHICH PART OF EACH PHOTO STAYS VISIBLE (CSS object-position: "x y").
-   A photo only gets cropped when its shape differs from the box it is drawn in.
-   (vertical frame = 32:41, horizontal frame = 16:9; the box is PARALLAX × wider than the frame.)
-   · one (Seesaw)  → "50% 100%" keeps the BOTTOM edge (the base of the seesaw) in view
-   · two (Chair)   → "50% 40%"  shares the crop between top and bottom, so the whole chair stays in view
-   Anything not listed is centred. Nudge the second number: 0% = top · 50% = centre · 100% = bottom. */
+/* Which part of each photo stays visible when cropped (CSS object-position). Unlisted = centred. */
 const IMAGE_POSITION: Record<string, string> = {
-  one: "50% 100%",
-  two: "50% 40%",
+  one: "50% 100%", // keeps the base of the seesaw in view
+  two: "50% 40%", // keeps the whole chair in view
 };
 
-/* COMING SOON — projects 3, 5, 6, 7.
-   These frames show the photo faded, "COMING SOON" in the centre, no flower / label animation
-   and they are NOT clickable. To publish one later, just delete its slug from this list. */
+/* These load first: they are on screen when the page opens */
+const PRIORITY = ["one", "two", "three"];
+
+/* COMING SOON: faded photo, centred label, not clickable. Delete a slug here to publish it. */
 const COMING_SOON = ["three", "five", "six", "seven"];
 const COMING_SOON_LABEL = "COMING SOON";
-/* Canva "Transparency 85" = 85% visible. (Was 0.15, which was too faded.) */
 const COMING_SOON_OPACITY = 0.85;
 
 const PROJECTS: Project[] = [
@@ -74,7 +59,7 @@ const PROJECTS: Project[] = [
 ].map((p) => ({
   ...p,
   orientation: p.orientation as "v" | "h",
-  img: LOCAL_IMAGES[p.slug] ?? seedImg(`nimi-${p.slug}`, p.orientation as "v" | "h"),
+  img: LOCAL_IMAGES[p.slug],
   href: `/projects/${p.slug}`,
   soon: COMING_SOON.includes(p.slug),
 }));
@@ -83,66 +68,47 @@ const N = PROJECTS.length;
 /* three copies back to back → endless loop (we always rest in the middle copy) */
 const LOOP = [...PROJECTS, ...PROJECTS, ...PROJECTS];
 
-/* -------------------------------------------------------------------------
- * TUNING  (all frame sizes in --u, where 1u = 1vw capped by viewport height)
- * ---------------------------------------------------------------------- */
-const U_BASE = 45.7; // sizes the unit --u (unchanged → horizontal frames stay exactly the same)
-const V_W = 32; // vertical frame width (unchanged)
-const V_H = 41; // vertical frame height (unchanged)
-const H_W = 48; // horizontal frame width (unchanged)
-const H_H = 27; // horizontal frame height (unchanged)
+/* TUNING (frame sizes in --u, where 1u = 1vw capped by viewport height) */
+const U_BASE = 45.7;
+const V_W = 32;
+const V_H = 41;
+const H_W = 48;
+const H_H = 27;
 const EASE = 0.085; // slider smoothing (lower = floatier)
-const WHEEL_SPEED = 1.15; // wheel px -> slider px
-
-/* PARALLAX — the photo is drawn PARALLAX × the frame's width and drifts left / right inside the frame
-   while the carousel moves (same movement as the Project Eight "Key features" cards).
-   1.12 → ±6% of the frame width. 1.18 = same strength as Key features, but crops more. 1 = no movement. */
-const PARALLAX = 1.12;
-
+const WHEEL_SPEED = 1.15;
+const PARALLAX = 1.12; // photo width relative to its frame (1 = no movement)
 const LABEL = "OPEN PROJECT";
 
-/* AUTO-DRIFT — the carousel glides from RIGHT to LEFT on its own */
-const AUTO_DRIFT = true; // false = old behaviour (moves only when the visitor scrolls / drags)
-const DRIFT_SPEED = 60; // px per second (higher = faster). 40 = very calm · 60 = slow · 100 = brisk
-const DRIFT_EASE = 0.06; // how softly it speeds up / slows down (lower = softer)
-const DRIFT_RESUME_MS = 1400; // after the visitor stops scrolling / dragging, drift resumes after this long
+/* AUTO-DRIFT: the carousel glides right to left on its own */
+const AUTO_DRIFT = true;
+const DRIFT_SPEED = 60; // px per second
+const DRIFT_EASE = 0.06;
+const DRIFT_RESUME_MS = 1400;
 
 /* flower / diamond */
-const ICON_PX = 24; // size of the big flower (after interaction, unchanged)
-const SMALL_SCALE = 0.6; // resting size of the flower (fraction of ICON_PX)
-
-/* ROTATION — 90 / 180 / 360. The diamond is positioned from this value (see geometry below),
-   so any multiple of 90 stays perfectly aligned.  360 = full turn · 180 = half · 90 = quarter. */
-const ROTATE_DEG = 180;
-
-/* label vertical alignment: lifts the text so its cap-height centre sits on the flower's centre */
+const ICON_PX = 24;
+const SMALL_SCALE = 0.6;
+const ROTATE_DEG = 180; // any multiple of 90 stays aligned
 const LABEL_NUDGE_EM = 0.14;
 
-/* ENTER timings (unchanged) */
-const ENTER_MS = 1400; // flower grow + rotate on hover
-const DIAMOND_IN_DELAY = 550; // diamond appears this long after the flower starts growing
+/* enter timings */
+const ENTER_MS = 1400;
+const DIAMOND_IN_DELAY = 550;
 const DIAMOND_IN_MS = 900;
-const LABEL_IN_DELAY = 250; // label rises (from below) this long after hover starts
+const LABEL_IN_DELAY = 250;
 const LABEL_IN_MS = 650;
 
-/* LEAVE timings — measured from her reference recordings */
-const LEAVE_DELAY = 200; // short hold before the flower moves
-const LEAVE_MS = 1800; // flower shrink + rotate back (long, steady)
+/* leave timings */
+const LEAVE_DELAY = 200;
+const LEAVE_MS = 1800;
 const DIAMOND_OUT_DELAY = 200;
-const DIAMOND_OUT_MS = 600; // diamond gone by ~0.8s
-const LABEL_OUT_DELAY = 450; // label slides UP and out through the top of its mask ~0.45s → ~1.0s
+const DIAMOND_OUT_MS = 600;
+const LABEL_OUT_DELAY = 450;
 const LABEL_OUT_MS = 550;
-const SWAP_OUT_DELAY = 750; // big-flower-with-hole → solid flower once the diamond is gone
+const SWAP_OUT_DELAY = 750;
 
-/* -------------------------------------------------------------------------
- * DIAMOND GEOMETRY — measured from the 3000×3000 PNGs
- *   hole in Big.png  : bbox x 1002–2001, y 1086–2112  → centre (1501.5, 1599), 999 × 1026
- *   Diamond.png ink  : bbox x 1061–2149, y 972–2021   → centre (1605, 1496.5), 1088 × 1049
- * The flower rotates about the canvas centre, so the hole moves when it rotates. We therefore
- * park the diamond where the hole ENDS UP, and stretch it to the hole's exact width/height
- * (+1.2 % overlap so no hairline gap shows). The diamond's outer edge then merges with the
- * petals and the lines read clean.
- * ---------------------------------------------------------------------- */
+/* DIAMOND GEOMETRY, measured from the 3000×3000 PNGs.
+ * The diamond is parked where the flower's hole ends up after rotation and stretched to its size. */
 const CANVAS = 3000;
 const HOLE_C = { x: 1501.5, y: 1599 };
 const HOLE_SZ = { w: 999, h: 1026 };
@@ -153,16 +119,16 @@ const OVERLAP = 1.012;
 const RAD = (ROTATE_DEG * Math.PI) / 180;
 const HX = HOLE_C.x / CANVAS - 0.5;
 const HY = HOLE_C.y / CANVAS - 0.5;
-const END_X = 0.5 + HX * Math.cos(RAD) - HY * Math.sin(RAD); // hole centre after rotation (fraction of icon)
+const END_X = 0.5 + HX * Math.cos(RAD) - HY * Math.sin(RAD);
 const END_Y = 0.5 + HX * Math.sin(RAD) + HY * Math.cos(RAD);
-const QUARTER = Math.round(ROTATE_DEG / 90) % 2 === 1; // 90°/270° swap the hole's width and height
+const QUARTER = Math.round(ROTATE_DEG / 90) % 2 === 1;
 const D_SX = ((QUARTER ? HOLE_SZ.h : HOLE_SZ.w) / DIA_SZ.w) * OVERLAP;
 const D_SY = ((QUARTER ? HOLE_SZ.w : HOLE_SZ.h) / DIA_SZ.h) * OVERLAP;
-const D_TX = ((END_X - DIA_C.x / CANVAS) * 100).toFixed(3); // % translate: diamond centre → hole centre
+const D_TX = ((END_X - DIA_C.x / CANVAS) * 100).toFixed(3);
 const D_TY = ((END_Y - DIA_C.y / CANVAS) * 100).toFixed(3);
-const D_OX = (END_X * 100).toFixed(3); // scale-in origin = where the hole ends up
+const D_OX = (END_X * 100).toFixed(3);
 const D_OY = (END_Y * 100).toFixed(3);
-const D_IMG_OX = ((DIA_C.x / CANVAS) * 100).toFixed(3); // stretch about the diamond's own centre
+const D_IMG_OX = ((DIA_C.x / CANVAS) * 100).toFixed(3);
 const D_IMG_OY = ((DIA_C.y / CANVAS) * 100).toFixed(3);
 
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
@@ -174,9 +140,6 @@ const currentY = (el: HTMLElement) => {
   return !t || t === "none" ? 0 : new DOMMatrixReadOnly(t).m42;
 };
 
-/* -------------------------------------------------------------------------
- * COMPONENT
- * ---------------------------------------------------------------------- */
 export default function ProjectsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -205,17 +168,15 @@ export default function ProjectsSection() {
     const s = api.current;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const drift = AUTO_DRIFT && !reduce;
-    const moveImages = PARALLAX > 1 && !reduce; // photos drift inside their frames (off for reduced motion)
+    const moveImages = PARALLAX > 1 && !reduce;
     let vw = window.innerWidth;
     let last = 0;
     let snapTimer: number | undefined;
 
-    // auto-drift state
-    let speed = 0; // current drift speed (px / s), eased towards DRIFT_SPEED or 0
-    let hover = false; // mouse is over the section → glide to a stop
-    let holdUntil = 0; // visitor just scrolled / dragged → stay paused until this time
+    let speed = 0;
+    let hover = false;
+    let holdUntil = 0;
 
-    // drag state (declared up-front because wrap() shifts startF too)
     let down = false;
     let startX = 0;
     let startF = 0;
@@ -249,7 +210,6 @@ export default function ProjectsSection() {
       return best;
     };
 
-    /* px position of the frame centre closest to t (works even if t is beyond the 3 copies) */
     const snapPx = (t: number) => {
       const L = s.loop;
       if (!L) return t;
@@ -265,8 +225,8 @@ export default function ProjectsSection() {
         s.centers.forEach((c, i) => {
           const img = imgRefs.current[i];
           if (!img) return;
-          let d = c - s.f; // frame centre relative to the screen centre (px)
-          if (L) d = mod(d + L / 2, L) - L / 2; // wrap-safe distance → no parallax jump at the seam
+          let d = c - s.f;
+          if (L) d = mod(d + L / 2, L) - L / 2;
           const w = s.widths[i] ?? 0;
           const p = clamp(d / (vw / 2 + w / 2), -1, 1);
           const maxShift = ((PARALLAX - 1) / 2) * w;
@@ -283,11 +243,9 @@ export default function ProjectsSection() {
       s.centers = rects.map((r) => (r ? r.left - t0 + r.width / 2 : 0));
       s.widths = rects.map((r) => r?.width ?? 0);
       s.loop = (s.centers[N] ?? 0) - (s.centers[0] ?? 0);
-      // stay on the same frame after a resize
       s.f = s.target = s.centers[s.active] ?? 0;
       wrap();
       render();
-      // the track starts hidden (so frames never flash at the wrong spot) → show it, no animation
       track.style.visibility = "visible";
     };
 
@@ -295,13 +253,12 @@ export default function ProjectsSection() {
       const dt = Math.min((now - last) / 1000 || 0.016, 0.05);
       last = now;
 
-      /* auto-drift: ease the speed up / down, then push the target to the LEFT-moving direction */
       if (drift) {
         const paused = hover || down || now < holdUntil;
         const want = paused ? 0 : DRIFT_SPEED;
         speed += (want - speed) * (1 - Math.pow(1 - DRIFT_EASE, dt * 60));
         if (Math.abs(want - speed) < 0.05) speed = want;
-        s.target += speed * dt; // target grows → track slides right → left
+        s.target += speed * dt;
       }
 
       const k = reduce ? 1 : 1 - Math.pow(1 - EASE, dt * 60);
@@ -309,7 +266,6 @@ export default function ProjectsSection() {
       if (Math.abs(s.target - s.f) < 0.1) s.f = s.target;
       wrap();
       render();
-      /* with drift the loop never stops; without it, it stops once the slider has settled */
       s.raf = drift || s.f !== s.target ? requestAnimationFrame(tick) : 0;
     };
 
@@ -331,7 +287,7 @@ export default function ProjectsSection() {
       s.wake();
     };
 
-    /* wheel / trackpad — endless, so it always drives the slider */
+    /* wheel / trackpad */
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return;
       e.preventDefault();
@@ -376,7 +332,6 @@ export default function ProjectsSection() {
       }
     };
 
-    /* mouse over the section → the carousel glides to a stop; leaves → it glides back up to speed */
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType === "mouse") hover = true;
     };
@@ -390,10 +345,9 @@ export default function ProjectsSection() {
       if (e.key === "ArrowLeft") s.goTo(s.active - 1);
     };
 
-    // start with the first horizontal frame of the middle copy centred: V · [H] · V
     s.active = N + 1;
     measure();
-    s.wake(); // starts the loop (needed for the auto-drift)
+    s.wake();
 
     const ro = new ResizeObserver(measure);
     ro.observe(section);
@@ -425,16 +379,13 @@ export default function ProjectsSection() {
   const onFrameClick = (e: React.MouseEvent, i: number) => {
     const s = api.current;
     if (s.dragged) return e.preventDefault();
-    /* with auto-drift every frame opens its project directly; without it, a side frame is centred first */
     if (!AUTO_DRIFT && i !== s.active) {
       e.preventDefault();
       s.goTo(i);
     }
   };
 
-  /* ---------- label: two different motions ----------
-     enter → rises in from BELOW · leave → slides UP and out through the top of the mask.
-     We read the label's live position so leaving/entering mid-animation never jumps. */
+  /* label: enter rises from below, leave slides up and out; live position avoids jumps */
   const labelEnter = (e: React.PointerEvent<HTMLAnchorElement>) => {
     if (e.pointerType !== "mouse") return;
     const a = e.currentTarget;
@@ -442,7 +393,7 @@ export default function ProjectsSection() {
     if (!el) return;
     const h = el.offsetHeight;
     const y = currentY(el);
-    const hidden = y >= h * 0.98 || y <= -h * 0.98; // fully clipped (below or above) → start from below
+    const hidden = y >= h * 0.98 || y <= -h * 0.98;
     el.style.setProperty("--ly0", `${hidden ? h * 1.1 : y}px`);
     a.classList.remove("is-out", "is-in");
     void el.offsetWidth; // restart the animation
@@ -457,7 +408,6 @@ export default function ProjectsSection() {
     const h = el.offsetHeight;
     const y = currentY(el);
     if (y >= h * 0.98) {
-      // never became visible → nothing to exit
       a.classList.remove("is-in", "is-out");
       return;
     }
@@ -475,13 +425,12 @@ export default function ProjectsSection() {
       className={`ps-section ${grotesk.className} relative flex h-[100svh] min-h-[480px] items-center overflow-hidden bg-white`}
       style={{
         touchAction: "pan-y",
-        // --u is sized from U_BASE (not V_H) so horizontal frames never change when V_H changes
         ["--u" as string]: `min(1vw, calc((100svh - 140px) / ${U_BASE}))`,
       }}
     >
       <h2 className="sr-only">Projects</h2>
 
-      {/* visibility:hidden until the slider has measured itself → no flash, no intro animation */}
+      {/* hidden until measured → no flash */}
       <div
         ref={trackRef}
         className="ps-track flex w-max items-center"
@@ -497,18 +446,21 @@ export default function ProjectsSection() {
             ["--i" as string]: i % N,
           } as React.CSSProperties;
 
-          /* the photo: PARALLAX × the frame's width, centred, so it has room to drift without showing a gap.
-             max-w-none stops Tailwind's img { max-width: 100% } from shrinking it back. */
+          /* resized and compressed by Next.js; "sizes" = frame width × PARALLAX */
           const photo = (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               ref={(el) => {
                 imgRefs.current[i] = el;
               }}
               src={p.img}
               alt={isMain ? p.title : ""}
-              draggable={false}
+              width={v ? 1100 : 1600}
+              height={v ? 1600 : 900}
+              sizes={v ? "36vw" : "54vw"}
+              quality={85}
               loading="eager"
+              fetchPriority={PRIORITY.includes(p.slug) ? "high" : "auto"}
+              draggable={false}
               className="pointer-events-none absolute top-0 h-full max-w-none select-none object-cover"
               style={{
                 width: `${PARALLAX * 100}%`,
@@ -520,7 +472,6 @@ export default function ProjectsSection() {
             />
           );
 
-          /* ---------- COMING SOON frame: faded photo, centred text, no link, no flower ---------- */
           if (p.soon) {
             return (
               <div
@@ -540,7 +491,6 @@ export default function ProjectsSection() {
             );
           }
 
-          /* ---------- regular, clickable frame ---------- */
           return (
             <Link
               key={frameKey}
@@ -560,17 +510,14 @@ export default function ProjectsSection() {
             >
               {photo}
 
-              {/* flower + label: anchored to the exact centre of the frame */}
               <div className="ps-hover" aria-hidden="true">
                 <div className="ps-icon">
-                  {/* rotating + scaling layer */}
                   <div className="ps-flower">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="ps-solid" src={ICON_SMALL} alt="" draggable={false} />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="ps-big" src={ICON_BIG} alt="" draggable={false} />
                   </div>
-                  {/* diamond: scales only, never rotates; parked exactly on the hole */}
                   <div className="ps-diamond">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={ICON_DIAMOND} alt="" draggable={false} />
@@ -586,14 +533,9 @@ export default function ProjectsSection() {
       </div>
 
       <style>{`
-        /* NOTE: the old "frames unveil left → right" intro animation was removed on purpose —
-           frames are simply there when the page opens. */
         .ps-frame:focus { outline: none; }
         .ps-frame:focus-visible { outline: 2px solid #000; outline-offset: -2px; }
 
-        /* COMING SOON — same font, size, weight, tracking and case as the "OPEN PROJECT" label,
-           in solid black, optically centred in the frame. The padding-left cancels the trailing
-           letter-spacing so the text sits exactly in the middle. */
         .ps-soon-label {
           position: absolute; inset: 0; z-index: 2;
           display: flex; align-items: center; justify-content: center;
@@ -604,7 +546,6 @@ export default function ProjectsSection() {
           color: #000;
         }
 
-        /* overlay — zero-size anchor at the frame's centre; difference blend = black on light, white on dark */
         .ps-hover {
           position: absolute; left: 50%; top: 50%; width: 0; height: 0;
           z-index: 2; pointer-events: none;
@@ -617,9 +558,6 @@ export default function ProjectsSection() {
           filter: invert(1); user-select: none; -webkit-user-drag: none;
         }
 
-        /* ---------- RESTING / LEAVE state (these transitions play when the cursor leaves) ---------- */
-
-        /* flower: always there, small, in the centre — slow steady shrink + rotate back */
         .ps-flower {
           position: absolute; inset: 0;
           transform-origin: 50% 50%;
@@ -627,12 +565,9 @@ export default function ProjectsSection() {
           transition: transform ${LEAVE_MS}ms cubic-bezier(.4,0,.2,1) ${LEAVE_DELAY}ms;
           will-change: transform;
         }
-        /* solid flower ↔ flower with the diamond hole (same silhouette) — swap once the diamond is gone */
         .ps-solid { opacity: 1; transition: opacity .25s ease ${SWAP_OUT_DELAY}ms; }
         .ps-big   { opacity: 0; transition: opacity .25s ease ${SWAP_OUT_DELAY}ms; }
 
-        /* diamond: scales about the hole's final centre, no rotation.
-           The inner img is stretched to the hole's exact size so the outline merges cleanly with the petals. */
         .ps-diamond {
           position: absolute; inset: 0;
           transform-origin: ${D_OX}% ${D_OY}%;
@@ -645,7 +580,6 @@ export default function ProjectsSection() {
           transform: translate(${D_TX}%, ${D_TY}%) scale(${D_SX.toFixed(4)}, ${D_SY.toFixed(4)});
         }
 
-        /* label: one line in a mask, to the right of the flower, optically centred on it */
         .ps-label {
           position: absolute; left: ${ICON_PX / 2 + 8}px; top: 0;
           transform: translateY(calc(-50% - ${LABEL_NUDGE_EM}em));
@@ -653,15 +587,13 @@ export default function ProjectsSection() {
           font-size: 12px; line-height: 1.5; font-weight: 500;
           letter-spacing: .02em; text-transform: uppercase;
         }
-        .ps-label-in { display: block; transform: translateY(110%); } /* idle: hidden below the mask */
+        .ps-label-in { display: block; transform: translateY(110%); }
 
-        /* enter: rises from below · leave: slides up and out through the top (positions set live by JS) */
         @keyframes ps-lab-in  { from { transform: translateY(var(--ly0, 110%)); } to { transform: translateY(0); } }
         @keyframes ps-lab-out { from { transform: translateY(var(--ly0, 0px)); }  to { transform: translateY(var(--ly1, -110%)); } }
         .ps-frame.is-in  .ps-label-in { animation: ps-lab-in  ${LABEL_IN_MS}ms cubic-bezier(.22,1,.36,1) ${LABEL_IN_DELAY}ms both; }
         .ps-frame.is-out .ps-label-in { animation: ps-lab-out ${LABEL_OUT_MS}ms cubic-bezier(.45,0,.2,1) ${LABEL_OUT_DELAY}ms both; }
 
-        /* ---------- HOVER / ENTER state (flower + diamond; unchanged) ---------- */
         @media (hover: hover) and (pointer: fine) {
           .ps-frame:hover .ps-flower {
             transform: scale(1) rotate(${ROTATE_DEG}deg);

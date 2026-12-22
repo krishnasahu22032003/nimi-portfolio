@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   /* config options here */
 
   images: {
-    qualities: [75, 90], // 75 is Next's default, 90 is used by ProjectCompose
+    qualities: [75, 85], // 75 is Next's default, 85 is used by ProjectCompose
   },
 };
 

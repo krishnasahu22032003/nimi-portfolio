@@ -1,6 +1,7 @@
 "use client";
 /* components/Projectstatement.tsx — project three (Echo Pan), page 2.
- * Headline → 3D model enters from the left → 360° turn → four close-ups → pull back → final layout.
+ * Headline → 3D model enters from the left → 360° turn → close-ups → pull back to the front view (end).
+ * Layout is measured from the 1440×900 design; --u is one design pixel.
  * Files needed in public/projects/echo-pan/ : echopan.glb, steel.jpg, dark-wood.jpg, light-wood.jpg, echo-pan.mp3
  */
 import { useEffect, useRef, useState } from "react";
@@ -15,21 +16,20 @@ const DIST = 6;
 /* seconds */
 const T_HEAD_UP = 2.0;
 const T_ENTER = 1.4;
-const T_END = 32.6;
+const T_END = 21.4;
 
 const LINES = [
-  <>An attempt to create a hybrid instrument by bringing together the</>,
-  <>multi-tonal character of the <b>pan flute</b> and the expressive depth of</>,
-  <>the <b>bansuri</b>. The project explores how different forms of</>,
-  <>construction and materials can come together to create one</>,
-  <>playable instrument.</>,
+  <>An attempt to create a hybrid instrument by bringing together the multi-tonal character of</>,
+  <>the <b>pan flute</b> and the expressive depth of the <b>bansuri</b>. The project explores how different</>,
+  <>forms of construction and materials can come together to create one playable instrument.</>,
 ];
-const BARS = [6, 10, 8, 16, 24, 14, 34, 20, 40, 18, 30, 12, 22, 16, 8, 10, 6];
+/* waveform bar heights, in design px */
+const BARS = [22, 24, 31, 58, 30, 23, 23];
 
 export default function ProjectStatement({ data }: { data: StatementData }) {
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const skipRef = useRef<() => void>(() => {});
   const [headUp, setHeadUp] = useState(false);
   const [done, setDone] = useState(false);
@@ -37,8 +37,8 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    const panel = panelRef.current;
-    if (!root || !canvas || !panel) return;
+    const stage = stageRef.current;
+    if (!root || !canvas || !stage) return;
 
     let dead = false;
     let cleanup = () => {};
@@ -102,13 +102,13 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
       const c = box.getCenter(new THREE.Vector3());
       const L = box.getSize(new THREE.Vector3()).x; // overall length → 1 unit
 
-      /* vertex cloud in normalised space, used to centre the final composition exactly */
+      /* vertex cloud in normalised space, used to match the design bounds exactly */
       const cloud: import("three").Vector3[] = [];
       model.traverse((o) => {
         const m = o as import("three").Mesh;
         if (!m.isMesh) return;
         const p = m.geometry.attributes.position;
-        for (let i = 0; i < p.count; i += 3) {
+        for (let i = 0; i < p.count; i++) {
           cloud.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).sub(c).divideScalar(L));
         }
       });
@@ -127,13 +127,40 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
       type Pose = { rx: number; ry: number; rz: number; s: number; f: import("three").Vector3; x: number; y: number };
       let W = 1;
       let H = 1;
+      const pixelsPerUnit = () => H / (2 * DIST * Math.tan((FOV * Math.PI) / 360));
+
+      /* front view whose on-screen (perspective) bounds equal the design box */
+      const homePose = (): Pose => {
+        const r = root.getBoundingClientRect();
+        const b = stage.getBoundingClientRect();
+        const tx = b.left - r.left + b.width / 2 - W / 2;
+        const ty = b.top - r.top + b.height / 2 - H / 2;
+        const pose: Pose = { rx: 0.35, ry: 0, rz: 0, f: new THREE.Vector3(), s: b.width, x: tx, y: ty };
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.rx, pose.ry, pose.rz, "ZXY"));
+        const turned = cloud.map((p) => p.clone().applyQuaternion(q));
+        const ppu = pixelsPerUnit();
+        for (let pass = 0; pass < 3; pass++) {
+          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+          for (const v of turned) {
+            const k = DIST / (DIST - (v.z * pose.s) / ppu);
+            const sx = (v.x * pose.s + pose.x) * k;
+            const sy = (-v.y * pose.s + pose.y) * k;
+            x0 = Math.min(x0, sx); x1 = Math.max(x1, sx);
+            y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+          }
+          pose.x += tx - (x0 + x1) / 2;
+          pose.y += ty - (y0 + y1) / 2;
+          pose.s *= b.width / (x1 - x0);
+        }
+        return pose;
+      };
 
       const poses = () => {
         const shot = (f: import("three").Vector3, sw: number, sh: number, fw: number, fh: number, rx: number, ry: number): Pose => ({
           f, rx, ry, rz: 0, x: 0, y: H * 0.05, s: Math.min((fw * W) / sw, (fh * H) / sh),
         });
         const TURN = Math.PI * 2;
-        const full = shot(new THREE.Vector3(), 1, 0.5, 0.76, 0.55, 0.35, 0);
+        const full = homePose();
         const start: Pose = { ...full, x: -W * 1.15, ry: -0.7, s: full.s * 0.85 };
         const turned: Pose = { ...full, ry: TURN };
         const holesA = shot(P(0.11, -0.41, 0.01), 0.24, 0.1, 0.75, 0.35, 0.85, TURN);
@@ -142,28 +169,15 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
         const tubes = shot(P(0.482, -0.428, -0.05), 0.2, 0.28, 0.7, 0.55, 0.12, TURN + 0.3);
         const ends = shot(P(0.482, -0.428, 0.027), 0.2, 0.1, 0.65, 0.45, 1.05, TURN);
 
-        /* final: diagonal, centred inside the beige panel */
-        const r = root.getBoundingClientRect();
-        const b = panel.getBoundingClientRect();
-        const rot = { rx: 0.7, ry: TURN - 0.2, rz: 0.88 };
-        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rot.rx, rot.ry, rot.rz, "ZXY"));
-        const bb = new THREE.Box3();
-        const v = new THREE.Vector3();
-        cloud.forEach((p) => bb.expandByPoint(v.copy(p).applyQuaternion(q)));
-        const size = bb.getSize(new THREE.Vector3());
-        const final: Pose = {
-          ...rot,
-          f: bb.getCenter(new THREE.Vector3()).applyQuaternion(q.clone().invert()),
-          s: Math.min((b.width * 0.86) / size.x, (b.height * 0.88) / size.y),
-          x: b.left - r.left + b.width / 2 - W / 2,
-          y: b.top - r.top + b.height / 2 - H / 2,
-        };
-
+        /* [arrival time, pose]; a repeated pose is a pause (0.3–0.5 s) */
         const keys: [number, Pose][] = [
-          [T_ENTER, start], [4.4, full], [5, full], [12, turned], [12.6, turned],
-          [14.4, holesA], [16.8, holesB], [18.6, joint], [20, joint],
-          [22, tubes], [24, tubes], [26, ends], [28, ends],
-          [30.4, turned], [30.8, turned], [T_END, final],
+          [T_ENTER, start], [4.0, full], [4.3, full],
+          [9.3, turned], [9.6, turned],
+          [11.2, holesA], [13.2, holesB],
+          [14.6, joint], [15.1, joint],
+          [16.7, tubes], [17.2, tubes],
+          [18.7, ends], [19.2, ends],
+          [T_END, turned],
         ];
         return keys;
       };
@@ -182,9 +196,10 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
         const [t0, a] = keys[i];
         const [t1, b] = keys[i + 1];
         const u = Math.min(Math.max((t - t0) / (t1 - t0), 0), 1);
-        const e = t0 === T_ENTER ? 1 - Math.pow(1 - u, 4) : u * u * u * (u * (u * 6 - 15) + 10);
+        /* sine ease: no long, near-still tails that read as extra pause */
+        const e = t0 === T_ENTER ? 1 - Math.pow(1 - u, 3) : (1 - Math.cos(Math.PI * u)) / 2;
         const mix = (m: number, n: number) => m + (n - m) * e;
-        const ppu = H / (2 * DIST * Math.tan((FOV * Math.PI) / 360));
+        const ppu = pixelsPerUnit();
         const s = (a.s * Math.pow(b.s / a.s, e)) / ppu;
         pivot.rotation.set(mix(a.rx, b.rx), mix(a.ry, b.ry), mix(a.rz, b.rz), "ZXY");
         pivot.scale.setScalar(s);
@@ -200,7 +215,7 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
         if (visible) t = Math.min(t + dt, T_END);
         draw();
         if (!sentUp && t >= T_HEAD_UP) { sentUp = true; setHeadUp(true); }
-        if (!sentDone && t >= T_END - 1.2) { sentDone = true; setDone(true); }
+        if (!sentDone && t >= T_END - 0.6) { sentDone = true; setDone(true); }
         raf = visible && t < T_END ? requestAnimationFrame(loop) : 0;
       };
       const wake = () => {
@@ -230,7 +245,7 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
 
       const ro = new ResizeObserver(resize);
       ro.observe(root);
-      ro.observe(panel);
+      ro.observe(stage);
       const io = new IntersectionObserver(
         ([entry]) => {
           visible = entry.intersectionRatio >= 0.6;
@@ -268,7 +283,7 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
       aria-label="Echo Pan — question"
     >
       <h2 className="pst-title">{data.text}</h2>
-      <div ref={panelRef} className="pst-panel pst-fade" />
+      <div ref={stageRef} className="pst-stage" />
       <canvas
         ref={canvasRef}
         className="pst-canvas"
@@ -321,20 +336,26 @@ function Player() {
       <div className="pst-row">
         <div className="pst-wave" aria-hidden="true">
           {BARS.map((h, i) => (
-            <i key={i} style={{ height: h, opacity: i / BARS.length < progress ? 1 : 0.3 }} />
+            <i
+              key={i}
+              style={{
+                height: `calc(var(--u) * ${h})`,
+                opacity: i / BARS.length < progress ? 1 : h > 50 ? 0.75 : 0.4,
+              }}
+            />
           ))}
         </div>
         <button type="button" onClick={toggle} disabled={missing} aria-label={playing ? "Pause" : progress >= 1 ? "Replay" : "Play"}>
-          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {playing ? (
               <>
-                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="10" />
                 <path d="M10 9v6M14 9v6" />
               </>
             ) : (
               <>
-                <path d="M12 3.5a8.5 8.5 0 1 1-7.4 4.3M4 3.5v4.6h4.6" />
-                <path d="M10 8.8l5 3.2-5 3.2z" fill="currentColor" />
+                <path d="M8.200 2.750A10 10 0 1 0 13 2.050M15.200 0.500L12.800 2.100L14.600 4.300" />
+                <path d="M9.500 8.500l6.200 3.500-6.200 3.500z" fill="#3f93ab" />
               </>
             )}
           </svg>
@@ -356,42 +377,42 @@ function Player() {
 
 const CSS = `
 .pst-page {
-  --panel: max(240px, min(33cqw, calc(100svh - 440px)));
-  min-height: var(--page-h); overflow: hidden; background: #fff;
+  --u: min(1.3333px, calc(100cqw / 1440), calc(100svh / 900));
+  --fs: max(14px, calc(var(--u) * 18));
+  --lh: calc(var(--fs) * 1.4444);
+  position: relative; min-height: var(--page-h); overflow: hidden; background: #fff;
   display: flex; flex-direction: column; align-items: center; padding: 154px 16px 56px;
 }
 .pst-title {
   position: absolute; z-index: 3; top: 50svh; left: 16px; right: 16px; margin: 0;
   transform: translateY(-50%); text-align: center; text-transform: uppercase;
-  font-size: 22px; line-height: 30px; font-weight: 600; color: var(--ink);
+  font-size: max(18px, calc(var(--u) * 24)); line-height: 1.25; font-weight: 600; color: var(--ink);
   transition: top 1.8s cubic-bezier(.65, 0, .25, 1);
 }
-.pst-page.is-up .pst-title { top: 119px; }
-.pst-panel { width: var(--panel); height: var(--panel); background: #efe9df; }
+.pst-page.is-up .pst-title { top: max(96px, calc(var(--u) * 105)); }
+.pst-stage { flex: none; width: 92cqw; aspect-ratio: 983 / 266; pointer-events: none; }
 .pst-canvas { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 100svh; min-height: 560px; opacity: 0; pointer-events: none; }
-.pst-copy { position: relative; z-index: 2; width: max-content; max-width: 100%; margin: 24px 0 0; font-size: 14px; line-height: 22px; text-align: justify; }
+.pst-copy { position: relative; z-index: 2; max-width: 100%; margin: 32px 0 0; font-size: var(--fs); line-height: var(--lh); color: var(--ink); text-align: left; }
 .pst-copy b { font-weight: 600; }
-.pst-player { position: relative; z-index: 2; margin-top: 24px; }
-.pst-player p { margin: 0 0 8px; font-size: 14px; line-height: 22px; color: var(--grey); }
-.pst-row { display: flex; align-items: center; gap: 24px; }
-.pst-wave { width: 144px; height: 64px; background: #efe9df; display: flex; align-items: center; justify-content: center; gap: 4px; }
-.pst-wave i { width: 2px; background: #6b6257; border-radius: 1px; }
-.pst-player button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; border-radius: 50%; }
+.pst-player { position: relative; z-index: 2; margin-top: 32px; }
+.pst-player p { margin: 0 0 calc(var(--u) * 9); font-size: var(--fs); line-height: var(--lh); color: var(--grey); }
+.pst-row { display: flex; align-items: center; gap: max(16px, calc(var(--u) * 43)); }
+.pst-wave { box-sizing: border-box; width: calc(var(--u) * 159); height: calc(var(--u) * 80); padding-left: calc(var(--u) * 63); background: #efe9df; display: flex; align-items: center; gap: calc(var(--u) * 8); }
+.pst-wave i { flex: none; width: calc(var(--u) * 3); background: #6b6257; border-radius: 2px; }
+.pst-player button { width: max(44px, calc(var(--u) * 48)); aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #000; cursor: pointer; border-radius: 50%; }
+.pst-player button svg { width: 100%; height: 100%; }
 .pst-player button:disabled { opacity: .3; cursor: default; }
-.pst-skip { position: absolute; z-index: 4; right: 24px; top: calc(100svh - 56px); padding: 8px 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--grey); text-decoration: underline; cursor: pointer; }
+.pst-skip { position: absolute; z-index: 4; right: 24px; top: calc(100svh - 68px); min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(255,255,255,.92); font: inherit; font-size: 12px; color: var(--grey); text-decoration: underline; cursor: pointer; }
 .pst-player button:focus-visible, .pst-skip:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
-.pst-fade { opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s 1.2s; }
-.pst-page.is-done .pst-fade { opacity: 1; visibility: visible; transition: opacity 1.2s ease; }
+.pst-fade { opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s .8s; }
+.pst-page.is-done .pst-fade { opacity: 1; visibility: visible; transition: opacity .8s ease; }
 
+/* desktop: absolute positions taken from the 1440×900 design */
 @media (min-width: 821px) {
-  .pst-copy { text-align: left; }
-  .pst-copy span { display: block; text-align-last: justify; white-space: nowrap; }
-  .pst-copy span:last-child { text-align-last: left; }
-  .pst-player { position: absolute; margin: 0; left: calc(50% + var(--panel) / 2 + 24px); top: calc(154px + var(--panel) - 94px); }
-}
-@media (max-width: 820px) {
-  .pst-page { --panel: min(80vw, 42svh); }
-  .pst-title { font-size: 18px; line-height: 26px; }
+  .pst-stage { position: absolute; left: calc(50% - var(--u) * 493); top: calc(var(--u) * 291); width: calc(var(--u) * 983); height: calc(var(--u) * 266); }
+  .pst-copy { position: absolute; margin: 0; top: calc(var(--u) * 631); left: 50%; transform: translateX(-50%); width: max-content; min-width: calc(var(--u) * 702); }
+  .pst-copy span { display: block; white-space: nowrap; text-align-last: justify; }
+  .pst-player { position: absolute; margin: 0; left: calc(50% + var(--u) * 351); top: max(calc(var(--u) * 731), calc(var(--u) * 631 + var(--lh) * 3 + 8px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pst-title, .pst-fade { transition: none !important; }
