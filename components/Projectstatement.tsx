@@ -1,6 +1,7 @@
 "use client";
 /* components/Projectstatement.tsx — project three (Echo Pan), page 2.
  * Headline → 3D model enters from the left → 360° turn → close-ups → pull back to the front view (end).
+ * Sound starts as the model enters; live waveform + play/pause + mute sit bottom-left.
  * Layout is measured from the 1440×900 design; --u is one design pixel.
  * Files needed in public/projects/echo-pan/ : echopan.glb, steel.jpg, dark-wood.jpg, light-wood.jpg, echo-pan.mp3
  */
@@ -17,14 +18,14 @@ const DIST = 6;
 const T_HEAD_UP = 2.0;
 const T_ENTER = 1.4;
 const T_END = 21.4;
+const LOOP_AUDIO = false; // true = repeat the recording while this page is on screen
 
 const LINES = [
   <>An attempt to create a hybrid instrument by bringing together the multi-tonal character of</>,
   <>the <b>pan flute</b> and the expressive depth of the <b>bansuri</b>. The project explores how different</>,
   <>forms of construction and materials can come together to create one playable instrument.</>,
 ];
-/* waveform bar heights, in design px */
-const BARS = [22, 24, 31, 58, 30, 23, 23];
+const BARS = 24; // bars in the live waveform
 
 export default function ProjectStatement({ data }: { data: StatementData }) {
   const rootRef = useRef<HTMLElement>(null);
@@ -33,6 +34,17 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
   const skipRef = useRef<() => void>(() => {});
   const [headUp, setHeadUp] = useState(false);
   const [done, setDone] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [inView, setInView] = useState(false);
+
+  /* is this page on screen? (independent of the 3D loading) */
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.intersectionRatio >= 0.6), { threshold: [0, 0.6] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -45,6 +57,7 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
     const finishText = () => {
       setHeadUp(true);
       setDone(true);
+      setEntered(true);
     };
     skipRef.current = finishText;
 
@@ -189,6 +202,7 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
       let raf = 0;
       let sentUp = false;
       let sentDone = false;
+      let sentIn = false;
 
       const draw = () => {
         let i = 0;
@@ -214,6 +228,7 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
         last = now;
         if (visible) t = Math.min(t + dt, T_END);
         draw();
+        if (!sentIn && t >= T_ENTER) { sentIn = true; setEntered(true); }
         if (!sentUp && t >= T_HEAD_UP) { sentUp = true; setHeadUp(true); }
         if (!sentDone && t >= T_END - 0.6) { sentDone = true; setDone(true); }
         raf = visible && t < T_END ? requestAnimationFrame(loop) : 0;
@@ -295,7 +310,7 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
           <span key={i}>{line} </span>
         ))}
       </p>
-      <Player />
+      <SoundDock active={entered} inView={inView} />
       {!done && (
         <button type="button" className="pst-skip" onClick={() => skipRef.current()}>
           Skip animation
@@ -306,69 +321,145 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
   );
 }
 
-function Player() {
-  const ref = useRef<HTMLAudioElement>(null);
+function SoundDock({ active, inView }: { active: boolean; inView: boolean }) {
+  const dockRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const barRefs = useRef<(HTMLElement | null)[]>([]);
+  const graph = useRef<{ ctx: AudioContext; analyser: AnalyserNode; linked: boolean } | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [paused, setPaused] = useState(false); // the visitor's choice, or the track ended
+  const [blocked, setBlocked] = useState(false); // browser refused autoplay
   const [missing, setMissing] = useState(false);
 
-  useEffect(() => {
-    const a = ref.current;
+  /* route the audio through an analyser, only once the browser lets the context run
+     (connecting to a suspended context would silence the sound) */
+  const link = () => {
+    const a = audioRef.current;
     if (!a) return;
-    if (a.error) setMissing(true);
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) a.pause();
-    });
-    io.observe(a.parentElement as Element);
-    return () => io.disconnect();
-  }, []);
-
-  const toggle = () => {
-    const a = ref.current;
-    if (!a) return;
-    if (a.paused) a.play().catch(() => setMissing(true));
-    else a.pause();
+    if (!graph.current) {
+      const ctx = new AudioContext();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.8;
+      graph.current = { ctx, analyser, linked: false };
+    }
+    const g = graph.current;
+    g.ctx.resume().then(() => {
+      if (g.linked || g.ctx.state !== "running") return;
+      g.ctx.createMediaElementSource(a).connect(g.analyser);
+      g.analyser.connect(g.ctx.destination);
+      g.linked = true;
+    }).catch(() => {});
   };
 
+  const play = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    link();
+    a.play()
+      .then(() => setBlocked(false))
+      .catch((err: DOMException) => {
+        if (err.name === "NotAllowedError") setBlocked(true);
+        else if (err.name !== "AbortError") setMissing(true);
+      });
+  };
+
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (a.error) setMissing(true);
+    return () => {
+      /* close the context only if the element has really left the page */
+      window.setTimeout(() => {
+        if (!a.isConnected) graph.current?.ctx.close();
+      });
+    };
+  }, []);
+
+  /* start when the model enters; pause when this page is scrolled away */
+  useEffect(() => {
+    if (active && inView && !paused) play();
+    else audioRef.current?.pause();
+  }, [active, inView, paused]);
+
+  /* autoplay refused → start on the visitor's first click, tap or key press */
+  useEffect(() => {
+    if (!blocked || !active || !inView || paused) return;
+    const unlock = (e: Event) => {
+      if (!dockRef.current?.contains(e.target as Node)) play();
+    };
+    const events = ["click", "touchend", "keydown"];
+    events.forEach((n) => window.addEventListener(n, unlock));
+    return () => events.forEach((n) => window.removeEventListener(n, unlock));
+  }, [blocked, active, inView, paused]);
+
+  /* the waveform follows the sound */
+  useEffect(() => {
+    const bars = barRefs.current;
+    const rest = () => bars.forEach((el) => el && (el.style.transform = "scaleY(.08)"));
+    if (!playing || muted) return rest();
+    const data = new Uint8Array(128);
+    let raf = 0;
+    const tick = () => {
+      const g = graph.current;
+      if (g?.linked) {
+        g.analyser.getByteFrequencyData(data);
+        bars.forEach((el, i) => {
+          if (el) el.style.transform = `scaleY(${Math.max(0.08, data[2 + i * 2] / 255)})`;
+        });
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => {
+      cancelAnimationFrame(raf);
+      rest();
+    };
+  }, [playing, muted]);
+
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) {
+      setPaused(true);
+      a.pause();
+    } else {
+      setPaused(false);
+      play(); // called inside the click, so the browser allows it
+    }
+  };
+
+  const icon = { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+
   return (
-    <div className="pst-player pst-fade">
-      <p>{missing ? "Sound coming soon" : "Listen to the instrument play"}</p>
+    <div ref={dockRef} className={`pst-dock${active ? " is-on" : ""}`} role="group" aria-label="Instrument sound">
+      {(missing || blocked) && <p>{missing ? "Sound coming soon" : "Click anywhere for sound"}</p>}
       <div className="pst-row">
+        <button type="button" onClick={toggle} disabled={missing} aria-label={playing ? "Pause sound" : "Play sound"}>
+          <svg {...icon}>{playing ? <path d="M9 6v12M15 6v12" /> : <path d="M8 5.5l11 6.5-11 6.5z" />}</svg>
+        </button>
         <div className="pst-wave" aria-hidden="true">
-          {BARS.map((h, i) => (
-            <i
-              key={i}
-              style={{
-                height: `calc(var(--u) * ${h})`,
-                opacity: i / BARS.length < progress ? 1 : h > 50 ? 0.75 : 0.4,
-              }}
-            />
+          {Array.from({ length: BARS }, (_, i) => (
+            <i key={i} ref={(el) => { barRefs.current[i] = el; }} />
           ))}
         </div>
-        <button type="button" onClick={toggle} disabled={missing} aria-label={playing ? "Pause" : progress >= 1 ? "Replay" : "Play"}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {playing ? (
-              <>
-                <circle cx="12" cy="12" r="10" />
-                <path d="M10 9v6M14 9v6" />
-              </>
-            ) : (
-              <>
-                <path d="M8.200 2.750A10 10 0 1 0 13 2.050M15.200 0.500L12.800 2.100L14.600 4.300" />
-                <path d="M9.500 8.500l6.200 3.500-6.200 3.500z" fill="#3f93ab" />
-              </>
-            )}
+        <button type="button" onClick={() => setMuted((m) => !m)} disabled={missing} aria-label={muted ? "Unmute" : "Mute"}>
+          <svg {...icon}>
+            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+            {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}
           </svg>
         </button>
       </div>
       <audio
-        ref={ref}
+        ref={audioRef}
         src={AUDIO_SRC}
-        preload="metadata"
-        onPlay={() => setPlaying(true)}
+        preload="auto"
+        loop={LOOP_AUDIO}
+        muted={muted}
+        onPlay={() => { setPlaying(true); setBlocked(false); }}
         onPause={() => setPlaying(false)}
-        onEnded={() => setProgress(1)}
-        onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))}
+        onEnded={() => setPaused(true)}
         onError={() => setMissing(true)}
       />
     </div>
@@ -394,16 +485,16 @@ const CSS = `
 .pst-canvas { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 100svh; min-height: 560px; opacity: 0; pointer-events: none; }
 .pst-copy { position: relative; z-index: 2; max-width: 100%; margin: 32px 0 0; font-size: var(--fs); line-height: var(--lh); color: var(--ink); text-align: left; }
 .pst-copy b { font-weight: 600; }
-.pst-player { position: relative; z-index: 2; margin-top: 32px; }
-.pst-player p { margin: 0 0 calc(var(--u) * 9); font-size: var(--fs); line-height: var(--lh); color: var(--grey); }
-.pst-row { display: flex; align-items: center; gap: max(16px, calc(var(--u) * 43)); }
-.pst-wave { box-sizing: border-box; width: calc(var(--u) * 159); height: calc(var(--u) * 80); padding-left: calc(var(--u) * 63); background: #efe9df; display: flex; align-items: center; gap: calc(var(--u) * 8); }
-.pst-wave i { flex: none; width: calc(var(--u) * 3); background: #6b6257; border-radius: 2px; }
-.pst-player button { width: max(44px, calc(var(--u) * 48)); aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #000; cursor: pointer; border-radius: 50%; }
-.pst-player button svg { width: 100%; height: 100%; }
-.pst-player button:disabled { opacity: .3; cursor: default; }
+.pst-dock { position: absolute; z-index: 4; left: 24px; top: calc(100svh - 112px); opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .8s ease, transform .8s ease, visibility 0s .8s; }
+.pst-dock.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity .8s ease, transform .8s ease; }
+.pst-dock p { position: absolute; left: 0; bottom: calc(100% + 8px); margin: 0; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--grey); }
+.pst-row { display: flex; align-items: center; gap: 8px; }
+.pst-wave { width: 144px; height: 44px; padding: 0 12px; box-sizing: border-box; background: #efe9df; display: flex; align-items: center; justify-content: space-between; }
+.pst-wave i { width: 2px; height: 32px; border-radius: 1px; background: #6b6257; transform: scaleY(.08); }
+.pst-dock button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: #000; cursor: pointer; }
+.pst-dock button:disabled { opacity: .3; cursor: default; }
 .pst-skip { position: absolute; z-index: 4; right: 24px; top: calc(100svh - 68px); min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(255,255,255,.92); font: inherit; font-size: 12px; color: var(--grey); text-decoration: underline; cursor: pointer; }
-.pst-player button:focus-visible, .pst-skip:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+.pst-dock button:focus-visible, .pst-skip:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
 .pst-fade { opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s .8s; }
 .pst-page.is-done .pst-fade { opacity: 1; visibility: visible; transition: opacity .8s ease; }
 
@@ -412,9 +503,11 @@ const CSS = `
   .pst-stage { position: absolute; left: calc(50% - var(--u) * 493); top: calc(var(--u) * 291); width: calc(var(--u) * 983); height: calc(var(--u) * 266); }
   .pst-copy { position: absolute; margin: 0; top: calc(var(--u) * 631); left: 50%; transform: translateX(-50%); width: max-content; min-width: calc(var(--u) * 702); }
   .pst-copy span { display: block; white-space: nowrap; text-align-last: justify; }
-  .pst-player { position: absolute; margin: 0; left: calc(50% + var(--u) * 351); top: max(calc(var(--u) * 731), calc(var(--u) * 631 + var(--lh) * 3 + 8px)); }
+}
+@media (max-width: 820px) {
+  .pst-dock { position: relative; left: 0; top: 0; align-self: flex-start; margin-top: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pst-title, .pst-fade { transition: none !important; }
+  .pst-title, .pst-fade, .pst-dock { transition: none !important; }
 }
 `;
