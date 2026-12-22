@@ -18,6 +18,9 @@ const DIST = 6;
 const T_HEAD_UP = 2.0;
 const T_ENTER = 1.4;
 const T_END = 21.4;
+/* wood colour: 1 = as rendered, lower = duller / darker */
+const WOOD_SATURATION = 0.8;
+const WOOD_BRIGHTNESS = 0.7;
 const LOOP_AUDIO = false; // true = repeat the recording while this page is on screen
 
 const LINES = [
@@ -101,6 +104,19 @@ export default function ProjectStatement({ data }: { data: StatementData }) {
       const steel = new THREE.MeshStandardMaterial({ map: steelT, color: 0xffffff, metalness: 0.9, roughness: 0.32, side: THREE.DoubleSide });
       const dark = new THREE.MeshStandardMaterial({ map: darkT, roughness: 0.55, side: THREE.DoubleSide });
       const light = new THREE.MeshStandardMaterial({ map: lightT, roughness: 0.55, side: THREE.DoubleSide });
+
+      /* mute the wood only; the steel is left as it is */
+      [dark, light].forEach((m) => {
+        m.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <map_fragment>",
+            `#include <map_fragment>
+            float woodGrey = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            diffuseColor.rgb = mix(vec3(woodGrey), diffuseColor.rgb, ${WOOD_SATURATION.toFixed(3)}) * ${WOOD_BRIGHTNESS.toFixed(3)};`
+          );
+        };
+        m.customProgramCacheKey = () => `wood-${WOOD_SATURATION}-${WOOD_BRIGHTNESS}`;
+      });
 
       const model = gltf.scene;
       model.traverse((o) => {
@@ -489,7 +505,7 @@ const CSS = `
 .pst-dock.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity .8s ease, transform .8s ease; }
 .pst-dock p { position: absolute; left: 0; bottom: calc(100% + 8px); margin: 0; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--grey); }
 .pst-row { display: flex; align-items: center; gap: 8px; }
-.pst-wave { width: 144px; height: 44px; padding: 0 12px; box-sizing: border-box; background: #efe9df; display: flex; align-items: center; justify-content: space-between; }
+.pst-wave { width: 120px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
 .pst-wave i { width: 2px; height: 32px; border-radius: 1px; background: #6b6257; transform: scaleY(.08); }
 .pst-dock button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: #000; cursor: pointer; }
 .pst-dock button:disabled { opacity: .3; cursor: default; }
