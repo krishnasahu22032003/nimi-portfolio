@@ -35,7 +35,7 @@ const LOCAL_IMAGES: Record<string, string> = {
 
 /* Which part of each photo stays visible when cropped (CSS object-position). Unlisted = centred. */
 const IMAGE_POSITION: Record<string, string> = {
-  one: "50% 100%", // keeps the base of the seesaw in view
+  one: "50% 80%", // keeps the base of the seesaw in view
   two: "50% 40%", // keeps the whole chair in view
 };
 
