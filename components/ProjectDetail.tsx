@@ -59,6 +59,9 @@
  *      together with the fixed BUILD / COMPOSE / INTERPRET / PERFORM timeline (HowItWorksTimeline).
  *      The timeline draws itself into <body>, so `container-type` on .pd-root cannot trap its position:fixed.
  *      Pages 103–108 only need  data-hiw-step="compose" | "interpret" | "perform"  on their root <section>.
+ *
+ * Project six (Motion in Chaos):
+ *  20. `project.motion` REPLACES the standard page 1 with its own layout (ProjectMotion + data/motionInChaos.ts)
  */
 import Image from "next/image";
 import { Familjen_Grotesk } from "next/font/google";
@@ -101,6 +104,7 @@ import ProjectInterpret from "./ProjectInterpret";
 import ProjectScene from "./ProjectScene";
 import ProjectTargetUser from "./ProjectTargetUser";
 import ProjectNav from "./ProjectNav";
+import ProjectMotion from "./ProjectMotion";
 import ProjectPagedScroll from "./ProjectPagedScroll";
 import ProjectScrollProgress from "./ProjectScrollProgress"; // ← the "92 %" counter, bottom-left, every project
 /* "600" is loaded because the knot page's first paragraph is semibold (and the Echo Pan concept
@@ -356,6 +360,7 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
     whyPuppet,
     iterations,
     endPage,
+    motion,
   } = project;
 
   return (
@@ -389,145 +394,150 @@ export default function ProjectDetail({ project }: { project: ProjectDetailData 
       <ProjectScrollProgress />
   {howItWorks ? <ProjectPagedScroll /> : null}
       {/* ============================ PAGE 1 — video / photo / slideshow + intro ============================ */}
-      <section className="pd-page pd-hero" aria-label={`${project.title} — overview`}>
-        {/* .pd-cover wraps the media and carries the beige rectangle behind it */}
-        <div
-          ref={coverRef}
-          className="pd-cover"
-          {...(count > 1
-            ? {
-              role: "group",
-              "aria-roledescription": "carousel",
-              "aria-label": `${project.title} — photos`,
-              /* pause only for KEYBOARD focus. A mouse click on an arrow also focuses the button,
-                 and that must NOT stop the autoplay. */
-              onFocus: (e: React.FocusEvent<HTMLDivElement>) => {
-                if ((e.target as HTMLElement).matches(":focus-visible")) setPaused(true);
-              },
-              onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
-              },
-              onTouchStart: (e: React.TouchEvent) => {
-                touchX.current = e.touches[0]?.clientX ?? null;
-              },
-              onTouchEnd: (e: React.TouchEvent) => {
-                if (touchX.current === null) return;
-                const dx = (e.changedTouches[0]?.clientX ?? touchX.current) - touchX.current;
-                touchX.current = null;
-                if (Math.abs(dx) > SWIPE_PX) go(dx < 0 ? 1 : -1);
-              },
-            }
-            : {})}
-        >
-          <div className="pd-cover-bg" aria-hidden="true" />
-          <div className="pd-video">
-            {count > 0 ? (
-              /* slideshow: every photo is stacked in the same frame; only the active one is visible (crossfade) */
-              <>
-                <div className="pd-slides">
-                  {slides.map((s, i: number) => (
-                    <div
-                      key={s.src}
-                      className={`pd-slide${i === slide ? " is-active" : ""}`}
-                      role={count > 1 ? "group" : undefined}
-                      aria-roledescription={count > 1 ? "slide" : undefined}
-                      aria-label={count > 1 ? `${i + 1} of ${count}` : undefined}
-                      aria-hidden={i === slide ? undefined : true}
-                    >
-                      <Image
-                        src={s.src}
-                        alt={s.alt}
-                        fill
-                        {...(i === 0 ? { priority: true } : { loading: "eager" as const })}
-                        sizes="(max-width: 820px) 100vw, 50vw"
-                        quality={90}
-                        draggable={false}
-                        style={{ objectFit: "cover", objectPosition: s.position ?? "50% 50%" }}
-                      />
-                    </div>
-                  ))}
-                </div>
+      {motion ? (
+        /* project six has its own page 1 (title, two videos, concept) */
+        <ProjectMotion data={motion} />
+      ) : (
+        <section className="pd-page pd-hero" aria-label={`${project.title} — overview`}>
+          {/* .pd-cover wraps the media and carries the beige rectangle behind it */}
+          <div
+            ref={coverRef}
+            className="pd-cover"
+            {...(count > 1
+              ? {
+                role: "group",
+                "aria-roledescription": "carousel",
+                "aria-label": `${project.title} — photos`,
+                /* pause only for KEYBOARD focus. A mouse click on an arrow also focuses the button,
+                   and that must NOT stop the autoplay. */
+                onFocus: (e: React.FocusEvent<HTMLDivElement>) => {
+                  if ((e.target as HTMLElement).matches(":focus-visible")) setPaused(true);
+                },
+                onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
+                },
+                onTouchStart: (e: React.TouchEvent) => {
+                  touchX.current = e.touches[0]?.clientX ?? null;
+                },
+                onTouchEnd: (e: React.TouchEvent) => {
+                  if (touchX.current === null) return;
+                  const dx = (e.changedTouches[0]?.clientX ?? touchX.current) - touchX.current;
+                  touchX.current = null;
+                  if (Math.abs(dx) > SWIPE_PX) go(dx < 0 ? 1 : -1);
+                },
+              }
+              : {})}
+          >
+            <div className="pd-cover-bg" aria-hidden="true" />
+            <div className="pd-video">
+              {count > 0 ? (
+                /* slideshow: every photo is stacked in the same frame; only the active one is visible (crossfade) */
+                <>
+                  <div className="pd-slides">
+                    {slides.map((s, i: number) => (
+                      <div
+                        key={s.src}
+                        className={`pd-slide${i === slide ? " is-active" : ""}`}
+                        role={count > 1 ? "group" : undefined}
+                        aria-roledescription={count > 1 ? "slide" : undefined}
+                        aria-label={count > 1 ? `${i + 1} of ${count}` : undefined}
+                        aria-hidden={i === slide ? undefined : true}
+                      >
+                        <Image
+                          src={s.src}
+                          alt={s.alt}
+                          fill
+                          {...(i === 0 ? { priority: true } : { loading: "eager" as const })}
+                          sizes="(max-width: 820px) 100vw, 50vw"
+                          quality={90}
+                          draggable={false}
+                          style={{ objectFit: "cover", objectPosition: s.position ?? "50% 50%" }}
+                        />
+                      </div>
+                    ))}
+                  </div>
 
-                {count > 1 ? (
-                  <>
-                    <button
-                      type="button"
-                      className="pd-arrow pd-arrow--prev"
-                      aria-label="Previous photo"
-                      onClick={() => go(-1)}
-                    >
-                      <Chevron dir="prev" />
-                    </button>
-                    <button
-                      type="button"
-                      className="pd-arrow pd-arrow--next"
-                      aria-label="Next photo"
-                      onClick={() => go(1)}
-                    >
-                      <Chevron dir="next" />
-                    </button>
-                  </>
-                ) : null}
-              </>
-            ) : image ? (
-              /* photo instead of video: same frame, same reveal (clip-path + slow zoom-out) */
-              <Image
-                className="pd-video-el ready"
-                src={image.src}
-                alt={image.alt}
-                fill
-                priority
-                sizes={image.sizes ?? "(max-width: 820px) 100vw, 50vw"}
-                quality={90}
-                style={{ objectFit: "cover", objectPosition: image.position ?? "50% 50%" }}
-              />
-            ) : video ? (
-              <video
-                ref={videoRef}
-                className="pd-video-el"
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="auto"
-                tabIndex={-1}
-                aria-label={video.label}
-                disablePictureInPicture
-                disableRemotePlayback
-                style={{ objectPosition: video.position ?? "50% 50%" }}
-                onContextMenu={(e) => e.preventDefault()}
-              >
-                {video.webm && <source src={video.webm} type="video/webm" />}
-                <source src={video.mp4} type="video/mp4" />
-              </video>
+                  {count > 1 ? (
+                    <>
+                      <button
+                        type="button"
+                        className="pd-arrow pd-arrow--prev"
+                        aria-label="Previous photo"
+                        onClick={() => go(-1)}
+                      >
+                        <Chevron dir="prev" />
+                      </button>
+                      <button
+                        type="button"
+                        className="pd-arrow pd-arrow--next"
+                        aria-label="Next photo"
+                        onClick={() => go(1)}
+                      >
+                        <Chevron dir="next" />
+                      </button>
+                    </>
+                  ) : null}
+                </>
+              ) : image ? (
+                /* photo instead of video: same frame, same reveal (clip-path + slow zoom-out) */
+                <Image
+                  className="pd-video-el ready"
+                  src={image.src}
+                  alt={image.alt}
+                  fill
+                  priority
+                  sizes={image.sizes ?? "(max-width: 820px) 100vw, 50vw"}
+                  quality={90}
+                  style={{ objectFit: "cover", objectPosition: image.position ?? "50% 50%" }}
+                />
+              ) : video ? (
+                <video
+                  ref={videoRef}
+                  className="pd-video-el"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="auto"
+                  tabIndex={-1}
+                  aria-label={video.label}
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  style={{ objectPosition: video.position ?? "50% 50%" }}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  {video.webm && <source src={video.webm} type="video/webm" />}
+                  <source src={video.mp4} type="video/mp4" />
+                </video>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="pd-intro">
+            <h1 className="pd-title pd-reveal" style={cssVars({ "--d": 0 })}>
+              <span className="pd-block">{project.title}</span>
+              <span className="pd-block">{project.tagline}</span>
+            </h1>
+
+            <p className="pd-meta pd-tags pd-reveal" style={cssVars({ "--d": 1 })}>
+              <span className="pd-block">{project.tags}</span>
+              {project.meta ? <span className="pd-block">{project.meta}</span> : null}
+            </p>
+
+            {project.note ? (
+              <p className="pd-meta pd-note pd-reveal" style={cssVars({ "--d": 2 })}>
+                <Lines lines={project.note} />
+              </p>
+            ) : null}
+
+            {badge ? (
+              <div className="pd-badge pd-reveal" style={cssVars({ "--d": 3 })}>
+                <Image src={badge.src} alt={badge.alt} fill sizes="100px" quality={90} />
+              </div>
             ) : null}
           </div>
-        </div>
-
-        <div className="pd-intro">
-          <h1 className="pd-title pd-reveal" style={cssVars({ "--d": 0 })}>
-            <span className="pd-block">{project.title}</span>
-            <span className="pd-block">{project.tagline}</span>
-          </h1>
-
-          <p className="pd-meta pd-tags pd-reveal" style={cssVars({ "--d": 1 })}>
-            <span className="pd-block">{project.tags}</span>
-            {project.meta ? <span className="pd-block">{project.meta}</span> : null}
-          </p>
-
-          {project.note ? (
-            <p className="pd-meta pd-note pd-reveal" style={cssVars({ "--d": 2 })}>
-              <Lines lines={project.note} />
-            </p>
-          ) : null}
-
-          {badge ? (
-            <div className="pd-badge pd-reveal" style={cssVars({ "--d": 3 })}>
-              <Image src={badge.src} alt={badge.alt} fill sizes="100px" quality={90} />
-            </div>
-          ) : null}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ============================ PAGE 2 — story (heading + paragraphs, optional illustration behind) ============================ */}
       {story ? (

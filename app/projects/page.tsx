@@ -43,7 +43,7 @@ const IMAGE_POSITION: Record<string, string> = {
 const PRIORITY = ["one", "two", "three"];
 
 /* COMING SOON: faded photo, centred label, not clickable. Delete a slug here to publish it. */
-const COMING_SOON = ["three", "five", "six", "seven"];
+const COMING_SOON = ["three", "five", "seven"];
 const COMING_SOON_LABEL = "COMING SOON";
 const COMING_SOON_OPACITY = 0.85;
 

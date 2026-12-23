@@ -95,6 +95,8 @@ import type { InterpretData } from "./puppetInterpret";
 import { PUPPET_INTERPRET } from "./puppetInterpret";
 import type { SceneData } from "./puppetScene";        // ← ADD
 import { PUPPET_SCENE } from "./puppetScene";          // ← ADD
+import type { MotionData } from "./motionInChaos";
+import { MOTION_IN_CHAOS } from "./motionInChaos";
 
 export type ProjectDetailData = {
   slug: string;
@@ -205,6 +207,8 @@ export type ProjectDetailData = {
   fabrication?: FabricationData;
   /** optional ENDING: the closing clip, centred, after the last section */
   ending?: EndingData;
+   /** project six, page 1: replaces the standard hero */
+  motion?: MotionData;
 };
 
 export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
@@ -307,6 +311,14 @@ export const PROJECT_DETAILS: Record<string, ProjectDetailData> = {
     echoTesting: ECHO_PAN_TESTING,
     /* page 9 — end: two videos with arrows (components/ProjectEchoEnd.tsx + data/echoEnding.ts) */
     echoEnd: ECHO_PAN_END,
+  },
+
+    six: {
+    slug: "six",
+    title: "Motion in Chaos",
+    tagline: "Kinetic Installation",
+    tags: "Kinetic Installation",
+    motion: MOTION_IN_CHAOS,
   },
 
   /* ============================ project eight ============================ */
