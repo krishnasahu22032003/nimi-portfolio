@@ -69,8 +69,8 @@ export default function ProjectCrafts() {
 const CSS = `
 .cr {
   --cu: min(calc(100cqw / 1440), calc(100svh / 900));
-  /* last page: 120px of extra scroll so the end-of-project arrows never cover the content */
-  height: calc(900 * var(--cu) + 120px);
+  /* the page ends on this screen; always leaves room under the content for the arrows */
+  height: max(calc(900 * var(--cu)), calc(771 * var(--cu) + 130px));
   background: #fff; color: #000; overflow: hidden;
 }
 .cr-board {

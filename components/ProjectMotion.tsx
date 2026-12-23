@@ -95,7 +95,7 @@ const CSS = `
   /* keeps the title clear of the 96px header on short screens */
   --top: max(0px, calc(80px - 90 * var(--cu)));
   /* ends just under the text (Canva y 812), so page 2 follows after a small gap */
-  height: calc(822 * var(--cu) + var(--top));
+    height: calc(872 * var(--cu) + var(--top));
   background: #fff; color: #000;
 }
 .mc-board {
