@@ -1046,7 +1046,7 @@ export default function ProjectEnvironment() {
       })}
     >
       <div className="pe-stage">
-        <HowItWorksNav active="interpret" />
+        <HowItWorksNav active="compose" />
         <h2 className="pe-head pe-r">
           <span className="pe-head-n">{ENV_TEXT.number}</span>
           <span className="pe-head-t">{ENV_TEXT.title}</span>

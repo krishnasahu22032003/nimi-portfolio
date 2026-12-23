@@ -1282,7 +1282,7 @@ export default function ProjectCharacters() {
       })}
     >
       <div className="pc-stage">
-        <HowItWorksNav active="interpret" />
+        <HowItWorksNav active="compose" />
         <h2 className="pc-head pc-r">
           <span className="pc-head-n">{CHAR_TEXT.number}</span>
           <span className="pc-head-t">{CHAR_TEXT.title}</span>

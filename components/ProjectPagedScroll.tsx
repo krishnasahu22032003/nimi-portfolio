@@ -10,8 +10,10 @@ import { useEffect } from "react";
 const FIRST = 'section[data-hiw-step="build"]';
 const LAST = 'section[data-hiw-step="perform"]';
 
-const MIN_LOCK_MS = 700; // one gesture = one page: ignore further scrolling for at least this long…
-const QUIET_MS = 180; // …and until the trackpad's momentum has stopped
+const MIN_LOCK_MS = 700; // one gesture = one page: always ignore further scrolling for this long
+const QUIET_MS = 180; // a pause this long means the next event is a new gesture
+const MAX_LOCK_MS = 1400; // after this, a strong, steady scroll (mouse wheel) is accepted without a pause
+const STRONG_DELTA = 40; // px: momentum is usually weaker than this by MAX_LOCK_MS
 const ENTER_AT = 0.85; // snap into the zone once the first / last page shows by 15%
 
 /* the scroll positions to stop at (worked out fresh each time, so resizing is handled) */
@@ -78,13 +80,17 @@ export default function ProjectPagedScroll() {
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 821px)");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let lockedAt = -Infinity;
-    let lastWheel = -Infinity;
     let locked = false;
+    let lockedAt = -Infinity;
+    let lockDir: 1 | -1 = 1;
+    let lastWheel = -Infinity;
+    let prev1 = 0; // size of the last wheel event
+    let prev2 = 0; // size of the one before
 
-    const go = (top: number) => {
+    const go = (top: number, dir: 1 | -1) => {
       locked = true;
       lockedAt = performance.now();
+      lockDir = dir;
       window.scrollTo({ top, behavior: reduce.matches ? "auto" : "smooth" });
     };
     /* a popup that freezes the page must not be scrolled behind */
@@ -93,24 +99,39 @@ export default function ProjectPagedScroll() {
       getComputedStyle(document.documentElement).overflowY === "hidden";
 
     const onWheel = (e: WheelEvent) => {
-      const now = performance.now();
-      const quiet = now - lastWheel;
-      lastWheel = now;
       if (!desktop.matches || e.ctrlKey || e.defaultPrevented) return; // pinch-zoom, or used by the page itself
+
+      /* some browsers report lines or pages instead of pixels */
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+      const size = Math.abs(e.deltaY * unit);
+      const dir: 1 | -1 = e.deltaY > 0 ? 1 : -1;
+
+      const now = performance.now();
+      const paused = now - lastWheel >= QUIET_MS;
+      /* momentum only fades, so two rises in a row mean a fresh swipe */
+      const newSwipe = size > prev1 && prev1 > prev2 && size >= prev2 * 1.5 && size - prev2 >= 8;
+      const reversed = dir !== lockDir && size >= 4;
+      const steady = now - lockedAt >= MAX_LOCK_MS && size >= STRONG_DELTA && size >= prev1;
+
+      lastWheel = now;
+      prev2 = paused ? 0 : prev1;
+      prev1 = size;
+
       if (locked) {
-        if (now - lockedAt < MIN_LOCK_MS || quiet < QUIET_MS) {
+        const release = now - lockedAt >= MIN_LOCK_MS && (paused || newSwipe || reversed || steady);
+        if (!release) {
           e.preventDefault();
           return;
         }
         locked = false;
       }
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || Math.abs(e.deltaY) < 4) return;
-      const dir = e.deltaY > 0 ? 1 : -1;
+
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // sideways gesture
       if (frozen() || scrollsInside(e.target, dir)) return;
       const top = targetFor(dir);
       if (top === null) return;
-      e.preventDefault();
-      go(top);
+      e.preventDefault(); // also for tiny first events, so the browser does not start its own scroll
+      if (size >= 4) go(top, dir);
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -125,7 +146,7 @@ export default function ProjectPagedScroll() {
       const top = targetFor(dir);
       if (top === null) return;
       e.preventDefault();
-      if (!e.repeat) go(top);
+      if (!e.repeat) go(top, dir);
     };
 
     window.addEventListener("wheel", onWheel, { passive: false });
