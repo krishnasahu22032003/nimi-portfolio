@@ -441,10 +441,11 @@ export default function MoveAroundSection() {
               />
             ))}
           </div>
+
           {/* Toolbox + tape measure: static, in front of the shadow, never rock */}
           {layer("toolbox", "", { transform: "scale(0.94)" })}
-          {/* tape cancels the drop, so it stays fully on screen */}
-          {layer("tape", "", { transform: "translateY(calc(-1 * var(--drop))) scale(0.94)" })}
+          {/* tape position is set by .hs-tape in the styles below */}
+          {layer("tape", "hs-tape")}
         </div>
       </div>
 
@@ -473,6 +474,13 @@ export default function MoveAroundSection() {
       </div>
 
       <style>{`
+        /* measuring tape: cancels the drop; on wide screens it moves right and up,
+           clear of the rocker. % = share of the tape's own width / height. */
+        .hs-tape { transform: translateY(calc(-1 * var(--drop))) scale(.94); }
+        @media (min-width: 1024px) and (min-aspect-ratio: 8/5) {
+          .hs-tape { transform: translate(102%, calc(-209% - var(--drop))) scale(.94); }
+        }
+
         .hs-cursor { display: none; }
         @media (pointer: fine) {
           .hs-section, .hs-section a { cursor: none; }
