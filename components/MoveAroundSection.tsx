@@ -441,11 +441,10 @@ export default function MoveAroundSection() {
               />
             ))}
           </div>
-
           {/* Toolbox + tape measure: static, in front of the shadow, never rock */}
-          {layer("toolbox")}
+          {layer("toolbox", "", { transform: "scale(0.94)" })}
           {/* tape cancels the drop, so it stays fully on screen */}
-          {layer("tape", "", { transform: "translateY(calc(-1 * var(--drop)))" })}
+          {layer("tape", "", { transform: "translateY(calc(-1 * var(--drop))) scale(0.94)" })}
         </div>
       </div>
 
