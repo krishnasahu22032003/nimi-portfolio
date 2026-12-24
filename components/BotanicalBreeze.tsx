@@ -247,7 +247,7 @@ export default function BotanicalBreeze() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--header)] overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 bottom-0 top-[calc(var(--header)-20px)] overflow-hidden"
       style={{ "--k": "max(0.17px, calc(min(100vw, 177.8svh) * 0.000321))" } as React.CSSProperties}
     >
       <Plant side="left" />

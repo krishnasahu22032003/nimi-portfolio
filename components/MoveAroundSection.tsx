@@ -347,6 +347,9 @@ export default function MoveAroundSection() {
         className="relative"
         style={
           {
+            /* how far the drawing sits below centre */
+            "--drop": "min(40px, 4.6svh)",
+            transform: "translateY(var(--drop))",
             "--art": `min(calc(92vw * ${1200 / COMP.w}), calc((100svh - var(--header) - 48px) * ${1200 / COMP.h}), 920px)`,
             width: `calc(var(--art) * ${COMP.w / 1200})`,
             height: `calc(var(--art) * ${COMP.h / 1200})`,
@@ -439,7 +442,8 @@ export default function MoveAroundSection() {
 
           {/* Toolbox + tape measure: static, in front of the shadow, never rock */}
           {layer("toolbox")}
-          {layer("tape")}
+          {/* tape cancels the drop, so it stays fully on screen */}
+          {layer("tape", "", { transform: "translateY(calc(-1 * var(--drop)))" })}
         </div>
       </div>
 
