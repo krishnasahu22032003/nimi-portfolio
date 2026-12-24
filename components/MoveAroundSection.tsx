@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-
+import BotanicalBreeze from "./BotanicalBreeze";
 /* -------------------------------------------------------------------------
  * ASSETS – copy the /hero folder into  public/hero
  *
@@ -338,7 +338,7 @@ export default function MoveAroundSection() {
       style={{ touchAction: "pan-y" }}
     >
       <h2 className="sr-only">Explore: projects, about me, contact</h2>
-
+<BotanicalBreeze />
       {/* Visible window – cut to the drawing's own bounding box (COMP) so the
           whole illustration sits centred in the frame */}
       <div
