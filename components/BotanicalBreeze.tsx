@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /* All numbers are in px of the original 2388 × 1668 illustration.
    sway = [pivotX, pivotY, tipX, tipY, width, travel, seconds]
@@ -99,7 +100,7 @@ const smooth = (a: number, b: number, v: number) => {
   return k * k * (3 - 2 * k);
 };
 
-function Plant({ side }: { side: keyof typeof SIDES }) {
+function Plant({ side, clip }: { side: keyof typeof SIDES; clip?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -234,6 +235,7 @@ function Plant({ side }: { side: keyof typeof SIDES }) {
       ref={ref}
       className="absolute top-0 block"
       style={{
+        clipPath: clip,
         width: `calc(var(--k) * ${S.w})`,
         height: `calc(var(--k) * ${S.h})`,
         [side]: `calc(var(--k) * ${side === "left" ? 16 : 38})`,
@@ -242,16 +244,61 @@ function Plant({ side }: { side: keyof typeof SIDES }) {
   );
 }
 
-/* Decorative only: never takes pointer events or focus. */
+/* The middle purple vine (right of VINE_X) stays BEHIND the girl. Only its top
+   strip sits over the navigation bar, together with all the other plants. */
+const VINE_X = "calc(var(--k) * 900)";
+const STRIP = "40px";
+const OVER_NAV = `polygon(0 0, 100% 0, 100% ${STRIP}, ${VINE_X} ${STRIP}, ${VINE_X} 100%, 0 100%)`;
+const BEHIND_GIRL = `polygon(${VINE_X} ${STRIP}, 100% ${STRIP}, 100% 100%, ${VINE_X} 100%)`;
+const SIZE = "max(0.17px, calc(min(100vw, 177.8svh) * 0.000321))";
+
+/* Decorative only: never takes pointer events or focus.
+   The layer is attached to <body>, so no parent can trap it under the navigation bar. */
 export default function BotanicalBreeze() {
+  const anchor = useRef<HTMLDivElement>(null);
+  const [rect, setRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+
+  /* keep the layer exactly over its section */
+  useEffect(() => {
+    const el = anchor.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setRect({ top: r.top + window.scrollY, left: r.left + window.scrollX, width: r.width, height: r.height });
+    };
+    const ro = new ResizeObserver(measure); // also fires once at the start
+    ro.observe(el);
+    ro.observe(document.body);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[90] overflow-hidden"
-      style={{ "--k": "max(0.17px, calc(min(100vw, 177.8svh) * 0.000321))" } as React.CSSProperties}
-    >
-      <Plant side="left" />
-      <Plant side="right" />
-    </div>
+    <>
+      {/* starts at the green line: 64px desktop, 52px mobile */}
+      <div
+        ref={anchor}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 top-[calc(var(--header)-20px)] overflow-hidden"
+        style={{ "--k": SIZE } as React.CSSProperties}
+      >
+        <Plant side="left" clip={BEHIND_GIRL} />
+      </div>
+      {rect &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute overflow-hidden"
+            style={{ ...rect, zIndex: 9999, "--k": SIZE } as React.CSSProperties}
+          >
+            <Plant side="left" clip={OVER_NAV} />
+            <Plant side="right" />
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

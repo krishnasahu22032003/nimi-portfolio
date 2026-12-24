@@ -451,7 +451,7 @@ export default function MoveAroundSection() {
       <div
         ref={cursorRef}
         aria-hidden="true"
-        className="hs-cursor pointer-events-none fixed left-0 top-0 z-[100] opacity-0 transition-opacity duration-200"
+        className="hs-cursor pointer-events-none fixed left-0 top-0 z-[10000] opacity-0 transition-opacity duration-200"
       >
         <svg width="20" height="22" viewBox="0 0 20 22" fill="none" className="block">
           <path
