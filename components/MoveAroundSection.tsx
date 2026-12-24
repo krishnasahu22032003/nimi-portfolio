@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import BotanicalBreeze from "./BotanicalBreeze";
+
 /* -------------------------------------------------------------------------
  * ASSETS – copy the /hero folder into  public/hero
  *
@@ -25,7 +26,7 @@ const L = {
   /* toolbox + tape sit on the floor, well clear of the bench shadow even at
      full tilt (they were moved outwards from the original artwork) */
   toolbox: { src: "/hero/Girl2-toolbox.png", x: -80, y: 933, w: 275, h: 236 },
-  tape: { src: "/hero/Girl2-tape.png", x: 916, y: 1176, w: 313, h: 108 },
+  tape: { src: "/hero/Girl2-tape.png", x: 916, y: 1146, w: 313, h: 108 },
   base: { src: "/hero/Girl2-base.png", x: 183, y: 296, w: 1012, h: 904 },
   phone: { src: "/hero/Girl2-phone.png", x: 296, y: 279, w: 138, h: 217 },
   paint: { src: "/hero/Girl2-paint.png", x: 848, y: 304, w: 287, h: 255 },
@@ -38,7 +39,7 @@ type LayerKey = keyof typeof L;
 
 /* Bounding box of the whole drawing at rest (artwork px). The visible window
    is cut to exactly this, so the drawing is centred in the frame. */
-const COMP = { x: -80, y: 279, w: 1309, h: 1005 };
+const COMP = { x: -80, y: 279, w: 1309, h: 975 };
 
 const box = (k: LayerKey): React.CSSProperties => ({
   left: `${(L[k].x / 1200) * 100}%`,
@@ -334,18 +335,19 @@ export default function MoveAroundSection() {
     <section
       id="explore"
       ref={sectionRef}
-      className="hs-section relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-white pt-[72px] sm:pt-[84px]"
+      className="hs-section relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-white pt-[var(--header)] pb-8 [--header:72px] sm:[--header:84px]"
       style={{ touchAction: "pan-y" }}
     >
       <h2 className="sr-only">Explore: projects, about me, contact</h2>
-<BotanicalBreeze />
+      <BotanicalBreeze />
+
       {/* Visible window – cut to the drawing's own bounding box (COMP) so the
           whole illustration sits centred in the frame */}
       <div
         className="relative"
         style={
           {
-            "--art": `min(calc(92vw * ${1200 / COMP.w}), calc((100svh - 132px) * ${1200 / COMP.h}), 920px)`,
+            "--art": `min(calc(92vw * ${1200 / COMP.w}), calc((100svh - var(--header) - 48px) * ${1200 / COMP.h}), 920px)`,
             width: `calc(var(--art) * ${COMP.w / 1200})`,
             height: `calc(var(--art) * ${COMP.h / 1200})`,
           } as React.CSSProperties
