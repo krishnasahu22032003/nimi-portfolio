@@ -39,6 +39,8 @@ type LayerKey = keyof typeof L;
 
 /* Bounding box of the whole drawing at rest (artwork px). The visible window
    is cut to exactly this, so the drawing is centred in the frame. */
+/* size of the whole drawing, scaled around its own centre (1 = previous size) */
+const ART_SCALE = 0.94;
 const COMP = { x: -80, y: 279, w: 1309, h: 975 };
 
 const box = (k: LayerKey): React.CSSProperties => ({
@@ -349,7 +351,7 @@ export default function MoveAroundSection() {
           {
             /* how far the drawing sits below centre */
             "--drop": "min(40px, 4.6svh)",
-            transform: "translateY(var(--drop))",
+            transform: `translateY(var(--drop)) scale(${ART_SCALE})`,
             "--art": `min(calc(92vw * ${1200 / COMP.w}), calc((100svh - var(--header) - 48px) * ${1200 / COMP.h}), 920px)`,
             width: `calc(var(--art) * ${COMP.w / 1200})`,
             height: `calc(var(--art) * ${COMP.h / 1200})`,

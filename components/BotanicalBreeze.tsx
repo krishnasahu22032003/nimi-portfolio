@@ -153,7 +153,7 @@ function Plant({ side, clip }: { side: keyof typeof SIDES; clip?: string }) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let raf = 0, last = 0, t = 0, ready = false, visible = true, alive = true;
+    let raf = 0, t = 0, ready = false, visible = true, alive = true;
 
     const draw = () => {
       if (!ready) return;
@@ -177,8 +177,7 @@ function Plant({ side, clip }: { side: keyof typeof SIDES; clip?: string }) {
     };
 
     const tick = (now: number) => {
-      t += Math.min((now - last) / 1000, 0.05);
-      last = now;
+      t = now / 1000;
       draw();
       raf = requestAnimationFrame(tick);
     };
@@ -186,7 +185,6 @@ function Plant({ side, clip }: { side: keyof typeof SIDES; clip?: string }) {
       cancelAnimationFrame(raf);
       draw();
       if (ready && visible && !reduce.matches) {
-        last = performance.now();
         raf = requestAnimationFrame(tick);
       }
     };
@@ -244,12 +242,10 @@ function Plant({ side, clip }: { side: keyof typeof SIDES; clip?: string }) {
   );
 }
 
-/* The middle purple vine (right of VINE_X) stays BEHIND the girl. Only its top
-   strip sits over the navigation bar, together with all the other plants. */
-const VINE_X = "calc(var(--k) * 900)";
+/* Plants sit BEHIND the girl. Only their top strip is drawn over the navigation bar. */
 const STRIP = "40px";
-const OVER_NAV = `polygon(0 0, 100% 0, 100% ${STRIP}, ${VINE_X} ${STRIP}, ${VINE_X} 100%, 0 100%)`;
-const BEHIND_GIRL = `polygon(${VINE_X} ${STRIP}, 100% ${STRIP}, 100% 100%, ${VINE_X} 100%)`;
+const OVER_NAV = `inset(0 0 calc(100% - ${STRIP}) 0)`;
+const BEHIND_GIRL = `inset(${STRIP} 0 0 0)`;
 const SIZE = "max(0.17px, calc(min(100vw, 177.8svh) * 0.000321))";
 
 /* Decorative only: never takes pointer events or focus.
@@ -286,6 +282,7 @@ export default function BotanicalBreeze() {
         style={{ "--k": SIZE } as React.CSSProperties}
       >
         <Plant side="left" clip={BEHIND_GIRL} />
+        <Plant side="right" clip={BEHIND_GIRL} />
       </div>
       {rect &&
         createPortal(
@@ -295,7 +292,7 @@ export default function BotanicalBreeze() {
             style={{ ...rect, zIndex: 9999, "--k": SIZE } as React.CSSProperties}
           >
             <Plant side="left" clip={OVER_NAV} />
-            <Plant side="right" />
+            <Plant side="right" clip={OVER_NAV} />
           </div>,
           document.body,
         )}
