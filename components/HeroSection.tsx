@@ -354,6 +354,13 @@ export default function HeroSection() {
       }
     };
 
+    /* Mobile: lines draw by themselves and the page scrolls normally */
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      desired.current = STEP_COUNT;
+      wake();
+      return () => cancelAnimationFrame(raf);
+    }
+
     /* start: if the page opens already scrolled (refresh), show lines complete */
     desired.current = atTop() ? 0 : STEP_COUNT;
     pos.current = desired.current;
@@ -437,34 +444,31 @@ export default function HeroSection() {
     </svg>
   );
 
-  return (
+    return (
     <section
       ref={sectionRef}
       className="relative bg-white pt-[72px] sm:pt-[84px]"
     >
       <div className="sticky top-[72px] h-[calc(100svh-72px)] overflow-hidden sm:top-[84px] sm:h-[calc(100svh-84px)]">
-        <div className="relative h-full w-full [--art:min(92svh,90vw)]">
-          {/* Heading – Medium. Size and position are tied to the artwork, so the
-              composition is identical at every screen size */}
+        <div className="relative h-full w-full [--art:min(92svh,90vw)] max-md:[--art:min(100vw,calc(100svh_-_200px))] max-md:[--base:max(88px,calc((100%_-_var(--art))/2))]">
+          {/* Heading */}
           <div
-            className="absolute bottom-[calc(var(--art)*0.7405)] z-50 -translate-x-1/2 text-center"
+            className="absolute bottom-[calc(var(--art)*0.7405)] z-50 -translate-x-1/2 text-center max-md:bottom-[calc(var(--base)_+_var(--art)*0.7405)]"
             style={{ left: `calc(50% + var(--art) * ${HEADING_SHIFT})` }}
           >
-            <p className="m-0 whitespace-nowrap font-medium leading-[1.37] text-black [font-size:clamp(22px,calc(var(--art)*0.0516),44px)]">
+            <p className="m-0 whitespace-nowrap font-medium leading-[1.37] text-black [font-size:clamp(22px,calc(var(--art)*0.0516),44px)] max-md:leading-[1.3]">
               Hello,
             </p>
-            <p className="m-0 whitespace-nowrap font-medium leading-[1.37] text-black [font-size:clamp(22px,calc(var(--art)*0.0516),44px)]">
+            <p className="m-0 whitespace-nowrap font-medium leading-[1.37] text-black [font-size:clamp(22px,calc(var(--art)*0.0516),44px)] max-md:leading-[1.3]">
               I am Nimi Desai
             </p>
           </div>
 
           {/* Artwork */}
-          <div className="absolute bottom-0 left-1/2 z-10 w-[var(--art)] -translate-x-1/2">
+          <div className="absolute bottom-0 left-1/2 z-10 w-[var(--art)] -translate-x-1/2 max-md:bottom-[var(--base)]">
             <div className="relative aspect-square w-full">
-              {/* Lines behind the girl */}
               {renderLines(`${maskId}-back`, LINES_BACK, "z-10", 0)}
 
-              {/* Girl – completely static */}
               <Image
                 src={GIRL}
                 alt="Nimi Desai"
@@ -475,7 +479,6 @@ export default function HeroSection() {
                 className="pointer-events-none absolute inset-0 z-20 select-none object-contain"
               />
 
-              {/* Lines crossing over her trousers – above the girl, still under the dots */}
               {renderLines(
                 `${maskId}-front`,
                 LINES_FRONT,
@@ -484,7 +487,6 @@ export default function HeroSection() {
                 FRONT_CLEAN_HOLES
               )}
 
-              {/* Dots – drawn as true circles, always above the lines */}
               <svg
                 viewBox="0 0 1200 1200"
                 className="pointer-events-none absolute inset-0 z-30 h-full w-full select-none"
@@ -497,7 +499,6 @@ export default function HeroSection() {
                     <stop offset="100%" stopColor="#7c3f33" />
                   </radialGradient>
 
-                  {/* soft watercolour grain – changes the colour only, never the shape */}
                   <filter
                     id={`${maskId}-grain`}
                     x="-5%"
@@ -532,7 +533,6 @@ export default function HeroSection() {
                     }}
                     style={{ opacity: DOT_FADED_OPACITY }}
                   >
-                    {/* Solid base guarantees that no line can show through the dot */}
                     <circle
                       cx={cx}
                       cy={cy}
@@ -540,8 +540,9 @@ export default function HeroSection() {
                       fill={`url(#${maskId}-dot)`}
                     />
 
-                    {/* Watercolour texture stays on top of the solid dot */}
+                    {/* grain filter is costly on phones, so it is hidden there */}
                     <circle
+                      className="max-md:hidden"
                       cx={cx}
                       cy={cy}
                       r={DOT_RADII[index] ?? DOT_RADIUS}
@@ -554,12 +555,12 @@ export default function HeroSection() {
             </div>
           </div>
 
-          {/* Captions – Regular / #555252 */}
-          <p className="absolute bottom-[calc(var(--art)*0.14)] left-[max(16px,calc(50%_-_var(--art)*0.4665_-_11.5em))] z-50 m-0 whitespace-nowrap font-normal leading-[1.4] text-[#555252] [font-size:clamp(12px,calc(var(--art)*0.0258),20px)]">
+          {/* Captions: side by side on desktop, stacked and centred on mobile */}
+          <p className="absolute bottom-[calc(var(--art)*0.14)] left-[max(16px,calc(50%_-_var(--art)*0.4665_-_11.5em))] z-50 m-0 whitespace-nowrap font-normal leading-[1.4] text-[#555252] [font-size:clamp(12px,calc(var(--art)*0.0258),20px)] max-md:bottom-[calc(var(--base)_-_32px)] max-md:left-0 max-md:right-0 max-md:text-center max-md:[font-size:14px]">
             Curious about many things,
           </p>
 
-          <p className="absolute bottom-[calc(var(--art)*0.14)] right-[max(16px,calc(50%_-_var(--art)*0.3235_-_16.9em))] z-50 m-0 whitespace-nowrap text-right font-normal leading-[1.4] text-[#555252] [font-size:clamp(12px,calc(var(--art)*0.0258),20px)]">
+          <p className="absolute bottom-[calc(var(--art)*0.14)] right-[max(16px,calc(50%_-_var(--art)*0.3235_-_16.9em))] z-50 m-0 whitespace-nowrap text-right font-normal leading-[1.4] text-[#555252] [font-size:clamp(12px,calc(var(--art)*0.0258),20px)] max-md:bottom-[calc(var(--base)_-_54px)] max-md:left-0 max-md:right-0 max-md:text-center max-md:[font-size:14px]">
             stubborn enough to see an idea through.
           </p>
         </div>
