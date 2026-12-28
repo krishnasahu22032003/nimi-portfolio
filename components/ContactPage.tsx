@@ -216,9 +216,9 @@ const CSS = `
   .ct-stage { width: 100%; height: auto; padding: 0 24px; box-sizing: border-box; }
   .ct h1, .ct-lead, .ct-art, .ct nav { position: relative; left: 0; top: 0; width: 100%; }
   .ct h1 { font-size: 36px; line-height: 48px; margin-bottom: 16px; }
-   .ct-lead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; margin-bottom: 24px; font-size: clamp(12px, 3.6vw, 15px); line-height: 1.45; }
+   .ct-lead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; margin-bottom: 8px; font-size: clamp(12px, 3.6vw, 15px); line-height: 1.45; }
   .ct-lead span { display: inline; white-space: normal; }
-  .ct nav { margin-top: 8px; }
+  .ct nav { margin-top: -4px; }
   .ct nav a { font-size: 16px; line-height: 44px; }
 }
 `;

@@ -3,6 +3,7 @@ export default function IntroSection() {
     <section
       className="
         mt-40
+        max-md:mt-0
         bg-white
         px-5
         pb-16

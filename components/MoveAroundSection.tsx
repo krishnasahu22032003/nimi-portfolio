@@ -341,12 +341,14 @@ export default function MoveAroundSection() {
       style={{ touchAction: "pan-y" }}
     >
       <h2 className="sr-only">Explore: projects, about me, contact</h2>
-      <BotanicalBreeze />
+      <div className="hs-plants">
+        <BotanicalBreeze />
+      </div>
 
       {/* Visible window – cut to the drawing's own bounding box (COMP) so the
           whole illustration sits centred in the frame */}
       <div
-        className="relative"
+        className="hs-frame relative"
         style={
           {
             /* how far the drawing sits below centre */
@@ -359,7 +361,7 @@ export default function MoveAroundSection() {
         }
       >
         <div
-          className="absolute aspect-square"
+          className="hs-art absolute aspect-square"
           style={{
             width: "var(--art)",
             left: `calc(var(--art) * ${-COMP.x / 1200})`,
@@ -443,7 +445,7 @@ export default function MoveAroundSection() {
           </div>
 
           {/* Toolbox + tape measure: static, in front of the shadow, never rock */}
-          {layer("toolbox", "", { transform: "scale(0.94)" })}
+          {layer("toolbox", "hs-toolbox", { transform: "scale(0.94)" })}
           {/* tape position is set by .hs-tape in the styles below */}
           {layer("tape", "hs-tape")}
         </div>
@@ -552,6 +554,33 @@ export default function MoveAroundSection() {
         @media (prefers-reduced-motion: reduce) {
           .hs-ring, .hs-drill, .hs-glow, .hs-spark, .hs-label { animation: none; }
           .hs-spark { display: none; }
+        }
+
+        /* ───── PHONE LAYOUT (portrait, below 768px) ───── */
+        .hs-plants { display: contents; }
+
+        @media (max-width: 767px) and (orientation: portrait) {
+          .hs-plants { display: block; position: absolute; inset: 0; pointer-events: none; transform: translateY(-64px); }
+
+          /* equal top and bottom space, so the girl is in the true centre */
+          .hs-section.hs-section { padding-bottom: var(--header); }
+
+          /* frame fits the girl and bench only, so she can be much larger */
+          .hs-frame {
+            --art: min(calc(96vw * 1200 / 1012), calc((100svh - 340px) * 1200 / 921), 920px) !important;
+            width: calc(var(--art) * 1012 / 1200) !important;
+            height: calc(var(--art) * 921 / 1200) !important;
+            transform: none !important;
+          }
+          .hs-art {
+            left: calc(var(--art) * -183 / 1200) !important;
+            top: calc(var(--art) * -279 / 1200) !important;
+          }
+
+          /* toolbox bottom left, tape bottom right */
+          .hs-toolbox, .hs-tape { top: auto !important; height: auto !important; transform: none !important; }
+          .hs-toolbox { left: calc(var(--art) * 183 / 1200 + 12px) !important; bottom: -128px; width: 26vw !important; }
+          .hs-tape { left: auto !important; right: calc(var(--art) * 5 / 1200 + 12px); bottom: -106px; width: 32vw !important; }
         }
       `}</style>
     </section>
