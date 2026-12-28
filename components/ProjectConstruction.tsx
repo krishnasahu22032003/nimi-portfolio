@@ -175,6 +175,10 @@ const CSS = `
 @media (max-width: 420px) {
   .pk-grid { grid-template-columns: minmax(0, 1fr); }
 }
+  /* phones: same spacing as the other project sections */
+@media (max-width: 820px) {
+  .pk-page { padding-top: 56px; }
+}
 
 /* ===================== DESKTOP: her 1440 × 900 composition, scaled to fit one screen ===================== */
 @media (min-width: 1100px) and (min-height: 640px) {

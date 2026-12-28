@@ -129,7 +129,7 @@ export default function ProjectBehindScene({ data }: { data: BehindSceneData }) 
             className="sw-item sw-sketch"
             style={cssVars({ "--x": sketch.x, "--y": sketch.y, "--w": sketch.w, "--h": sketch.h, "--o": sketch.opacity, "--d": 4 })}
           >
-            <Image src={sketch.src} alt={sketch.alt} fill sizes="60vw" quality={90} style={{ objectFit: "contain" }} />
+            <Image src={sketch.src} alt={sketch.alt} fill sizes="(max-width: 820px) 100vw, 60vw" quality={90} style={{ objectFit: "contain" }} />
           </div>
         </div>
       </div>
@@ -187,7 +187,7 @@ export default function ProjectBehindScene({ data }: { data: BehindSceneData }) 
           .sw-body p { margin-bottom: 24px; }
           .sw-line { display: inline; white-space: normal; }
 
-          .sw-sketch { position: relative; width: calc(100% - 32px); height: auto; aspect-ratio: 3 / 2; margin: 16px auto 72px; opacity: var(--o, 1); }
+                    .sw-sketch { position: relative; left: auto; top: auto; width: calc(100% - 32px); max-width: 34rem; height: auto; aspect-ratio: 3 / 2; margin: 16px auto 72px; opacity: var(--o, 1); }
         }
         @media (prefers-reduced-motion: reduce) {
           .sw-item { transition: none; opacity: var(--o, 1); transform: none; }

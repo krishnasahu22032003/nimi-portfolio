@@ -898,6 +898,7 @@ const CSS = `
 
 /* ---------- ≤820px: single column ---------- */
 @media (max-width: 820px) {
+  .pd-root { overflow-x: clip; max-width: 100vw; }
   .pd-hero {
     /* photo shrinks on short screens so it and the text fit together */
     --vid-w: min(100%, max(240px, calc((100svh - 350px) * 0.8146)));
@@ -905,6 +906,9 @@ const CSS = `
     height: auto; padding: 88px 24px 40px;
     grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto;
     row-gap: 40px; align-content: start;
+  }
+      .pd-hero:not(:has(.pd-note)) {
+    --vid-w: min(100%, max(240px, calc((100svh - 280px) * 0.8146)));
   }
   .pd-cover { grid-column: 1; grid-row: 1; justify-self: center; width: var(--vid-w); height: auto; }
   .pd-video { width: 100%; height: auto; aspect-ratio: 694 / 852; }

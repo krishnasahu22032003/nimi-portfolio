@@ -167,7 +167,7 @@ export default function ProjectJoinery({ data }: { data: JoineryData }) {
             display: flex; flex-direction: column; max-width: 34rem; margin-inline: auto; padding: 48px 16px 40px;
           }
           .jn-item { position: static; opacity: 1; transform: none; transition: none; order: var(--ord, 0); }
-          .jn-ph { position: relative; width: 100%; height: auto; aspect-ratio: calc(var(--w) / var(--h)); margin-bottom: 20px; }
+                  .jn-ph { position: relative; left: auto; top: auto; width: 100%; height: auto; aspect-ratio: calc(var(--w) / var(--h)); margin-bottom: 20px; }
           .jn-note { font-size: 16px; line-height: 24px; margin-bottom: 48px; }
           .jn-n, .jn-p { margin-bottom: 24px; }
           .jn-line { display: inline; white-space: normal; }

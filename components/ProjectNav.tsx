@@ -137,10 +137,19 @@ const CSS = `
   .pn-label { opacity: 1; transform: none; }
 }
 
-/* phones: only the side spacing changes; arrow size and thickness stay the same */
+/* phones: compact bar with smaller arrows, kept off the video */
 @media (max-width: 820px) {
-  .pn { padding: 0 16px; bottom: 20px; }
-  .pn-link { gap: ${Math.round(LABEL_GAP * 0.6)}px; }
+  .pn {
+    bottom: 0; z-index: 10000;
+    padding: 8px 24px calc(8px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid #eee;
+  }
+  .pn-link { gap: 8px; min-height: 44px; padding: 0; }
+  .pn-arrow-wrap svg { display: block; width: 24px; height: auto; }
+  .pn-label { font-size: 11px; letter-spacing: .04em; opacity: 1; transform: none; }
+
+  /* room at the end of the page, so the bar never covers the last video */
+  .pd-root { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
