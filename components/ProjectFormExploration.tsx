@@ -357,7 +357,7 @@ export default function ProjectFormExploration({ data }: { data: FormExploration
                       alt={main ? t.alt : ""}
                       width={t.w}
                       height={t.h}
-                      sizes={`${Math.ceil(t.uw)}vw`}
+                      sizes={`(max-width: 820px) ${Math.ceil(t.uw * 2.6)}vw, ${Math.ceil(t.uw)}vw`}
                       quality={85}
                       priority={main && i < 3}
                       draggable={false}
@@ -536,8 +536,16 @@ const CSS = `
 }
 
 @media (max-width: 820px) {
-  .fe { --gap: 48px; --lift: 16px; --band-top: calc(128px + var(--gap) - var(--lift)); --band-bottom: calc(var(--gap) + var(--lift)); --u: min(2.6vw, calc(var(--band-h) / 34)); --edge-l: 16px; --edge-r: 16px; }
-  .fe-label { top: 104px; font-size: 16px; line-height: 24px; }
+  .fe {
+    --gap: 48px; --lift: 16px;
+    --band-top: calc(128px + var(--gap) - var(--lift));
+    --band-bottom: calc(var(--gap) + var(--lift));
+    --u: min(2.6vw, calc(var(--band-h) / 34));
+    --edge-l: 24px; --edge-r: 24px;
+  }
+  .fe-label { top: 104px; font-size: 18px; line-height: 24px; }
+  /* the circle's left edge now lines up with the title */
+  .fe-3d { left: calc(var(--edge-l) + ${RING_OVERHANG}em - 12px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

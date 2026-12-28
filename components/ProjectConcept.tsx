@@ -563,12 +563,26 @@ function DesktopConcept({ concept }: { concept: ConceptData }) {
 /* ------------------------------- MOBILE ------------------------------- */
 function MobileSeries({ slides, name }: { slides: ConceptSlide[]; name: string }) {
   const [i, setI] = useState(0);
+  const touchX = useRef<number | null>(null);
   const n = slides.length;
   const cap = slides[i].caption;
+  const land = slides[i].shape === "landscape";
   const mod = (k: number) => (k + n) % n;
+
   return (
-    <div className="pc-m-series" aria-label={name}>
-      <div className="pc-m-frame">
+    <div className="pc-m-series" role="group" aria-label={name}>
+      <div
+        className={`pc-m-frame${land ? " is-land" : ""}`}
+        onTouchStart={(e) => {
+          touchX.current = e.touches[0].clientX;
+        }}
+        onTouchEnd={(e) => {
+          if (touchX.current === null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
+          if (Math.abs(dx) > 40) setI(mod(i + (dx < 0 ? 1 : -1)));
+        }}
+      >
         <Frame slides={slides} idx={i} playing priority={false} />
       </div>
       <div className="pc-m-controls">
@@ -577,13 +591,11 @@ function MobileSeries({ slides, name }: { slides: ConceptSlide[]; name: string }
         <Arrow dir="next" interactive onClick={() => setI(mod(i + 1))} />
       </div>
       <div className="pc-m-cap" aria-live="polite">
-        {cap
-          ? cap.paragraphs.map((lines: string[], pi: number) => (
-              <p key={pi}>
-                <Rich text={lines.join(" ")} />
-              </p>
-            ))
-          : null}
+        {cap?.paragraphs.map((lines: string[], pi: number) => (
+          <p key={pi}>
+            <Rich text={lines.join(" ")} />
+          </p>
+        ))}
       </div>
     </div>
   );
@@ -739,18 +751,22 @@ const CSS = `
 /* -------------------------- mobile (≤ 820px) -------------------------- */
 .pc-m {
   --serif: "Gambetta", "Iowan Old Style", Georgia, "Times New Roman", serif;
-  padding: 56px 16px 96px; display: grid; gap: 56px; background: #fff;
+  padding: 56px 24px 72px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; background: #fff;
 }
-.pc-m-label { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #000; }
-.pc-m-series { display: grid; gap: 20px; max-width: 34rem; width: 100%; margin-inline: auto; }
-.pc-m-series + .pc-m-series { margin-top: 8px; }
-.pc-m-frame { position: relative; width: 100%; aspect-ratio: ${FRAME_W} / ${FRAME_H}; background: #efefef; overflow: hidden; }
-.pc-m-controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.pc-m-controls .pc-arrow { position: static; margin: 0; width: 36px; height: 36px; opacity: 1; pointer-events: auto; }
+.pc-m-label { margin: 0 0 -32px; font-size: 18px; line-height: 24px; font-weight: 500; color: #000; width: 100%; max-width: 34rem; justify-self: center; }
+.pc-m-series { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 34rem; width: 100%; margin-inline: auto; }
+
+/* one fixed-height stage, so the arrows don't move between photos */
+.pc-m-frame { position: relative; width: 100%; height: min(64svh, calc((100vw - 48px) * ${FRAME_H} / ${FRAME_W}), 644px); touch-action: pan-y; }
+.pc-m-frame .pc-frame { inset: auto; top: 50%; left: 50%; translate: -50% -50%; height: 100%; aspect-ratio: ${FRAME_W} / ${FRAME_H}; }
+.pc-m-frame.is-land .pc-frame { width: 100%; height: auto; aspect-ratio: 597 / 398; }
+
+.pc-m-controls { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pc-m-controls .pc-arrow { position: static; margin: 0; width: 44px; height: 44px; opacity: 1; pointer-events: auto; }
 .pc-m-controls .pc-dots { position: static; opacity: 1; }
-.pc-m-controls .pc-dot { width: 21px; height: 22px; }
-.pc-m-cap { min-height: 4.5em; font-family: var(--serif); font-size: 17px; line-height: 28px; color: #000; text-align: justify; hyphens: none; }
-.pc-m-cap p { margin: 0 0 28px; }
+.pc-m-controls .pc-dot { width: 28px; height: 44px; padding: 11px 3px; }
+.pc-m-cap { min-height: 112px; font-family: var(--serif); font-size: 16px; line-height: 26px; color: #000; text-align: left; hyphens: none; }
+.pc-m-cap p { margin: 0 0 16px; }
 .pc-m-cap p:last-child { margin-bottom: 0; }
 .pc-m-cap strong { font-weight: 700; }
 

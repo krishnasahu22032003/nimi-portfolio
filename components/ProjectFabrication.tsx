@@ -300,7 +300,7 @@ export default function ProjectFabrication({ data }: { data: FabricationData }) 
                               src={im.src}
                               alt={si === index ? im.alt : ""}
                               fill
-                              sizes="(max-width: 820px) 46vw, 24vw"
+                             sizes="(max-width: 820px) 90vw, 24vw"
                               quality={85}
                               draggable={false}
                               style={im.pos ? { objectPosition: im.pos } : undefined}
@@ -537,37 +537,36 @@ const CSS = `
 
 /* ---- phones: one column, the timeline above, the open stage below ---- */
 @media (max-width: 820px) {
-  .fb { --edge-l: 16px; height: auto; min-height: 100svh; padding: 104px 16px 72px; }
+  .fb { height: auto; min-height: 100svh; padding: 56px 24px 72px; }
   .fb-abs { position: static; }
   .fb-probe { display: none; }
-  .fb-title { position: static; font-size: 16px; line-height: 24px; }
-  .fb-intro { width: auto; margin-top: 12px; font-size: 14px; line-height: 20px; }
+  .fb-title { position: static; font-size: 18px; line-height: 24px; }
+  .fb-intro { width: auto; max-width: 34rem; margin-top: 12px; font-size: 15px; line-height: 22px; }
   .fb-intro > span:first-child { text-align: left; text-align-last: auto; }
   .fb-ul-text { white-space: normal; }
-    .fb-ul { bottom: -9px; height: 12px; }
+  .fb-ul { bottom: -9px; height: 12px; }
 
-  .fb-tl { display: block; margin-top: 24px; }
-  .fb-tg { display: block; margin-bottom: 18px; }
-  .fb-gl { display: block; font-size: 14px; line-height: 24px; padding: 10px 0; margin-bottom: 0; }
+  .fb-tl { display: block; margin-top: 32px; }
+  .fb-tg { display: block; margin-bottom: 16px; }
+  .fb-gl { display: block; font-size: 14px; line-height: 24px; padding: 10px 0; }
   .fb-gl::before { display: none; }
-  .fb-dots { display: flex; justify-content: space-between; }
+  .fb-dots { display: flex; margin-inline: -8px; }
   .fb-line { display: none; }
-  .fb-dot {
-    flex: 1; width: auto; height: auto; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  }
+  .fb-dot { flex: 1; min-width: 0; width: auto; height: auto; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .fb-dot::before { display: none; }
   .fb-dot-c { position: static; width: 21px; height: 22px; }
   .fb-dot-l { position: static; transform: none; font-size: 10px; line-height: 12px; text-align: center; }
 
-  .fb-stages { position: relative; inset: auto; margin-top: 20px; pointer-events: auto; }
+  .fb-stages { position: relative; inset: auto; margin-top: 24px; pointer-events: auto; }
   .fb-stage { position: static; display: none; }
   .fb-stage.is-on { display: block; }
-  .fb-group { width: auto; margin-bottom: 28px; }
-  .fb-frames { gap: 12px; }
+  .fb-group { width: 100%; max-width: 34rem; margin: 0 auto 32px; }
+  .fb-frames { flex-wrap: wrap; justify-content: center; gap: 12px; }
   .fb-frame { width: calc((100% - 12px) / 2); height: auto; aspect-ratio: ${FRAME_W} / ${FRAME_H}; }
-  .fb-cap { margin-top: 12px; font-size: 14px; line-height: 20px; }
+  .fb-frame:only-child { width: min(100%, 360px); }
+  .fb-cap { margin-top: 12px; font-size: 15px; line-height: 22px; }
 
-  .fb-arrows { display: flex; justify-content: space-between; margin-top: 8px; }
+  .fb-arrows { display: flex; justify-content: center; gap: 32px; }
   .fb-arrow { transform: none; }
 }
 

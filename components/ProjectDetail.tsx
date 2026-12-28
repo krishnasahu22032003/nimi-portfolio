@@ -899,15 +899,16 @@ const CSS = `
 /* ---------- ≤820px: single column ---------- */
 @media (max-width: 820px) {
   .pd-hero {
-    --vid-w: min(100%, calc(72svh * 0.8146));
-    height: auto; padding: var(--header-h) 16px 40px;
-    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto;
-    row-gap: 32px; align-content: start;
+    /* photo shrinks on short screens so it and the text fit together */
+    --vid-w: min(100%, max(240px, calc((100svh - 350px) * 0.8146)));
+    --beige-pad: 16px;
+    height: auto; padding: 88px 24px 40px;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto;
+    row-gap: 40px; align-content: start;
   }
-  .pd-hero { --beige-pad: 16px; } /* meets the screen edge, same as the hero's 16px side padding */
-  .pd-cover { width: var(--vid-w); height: auto; }
+  .pd-cover { grid-column: 1; grid-row: 1; justify-self: center; width: var(--vid-w); height: auto; }
   .pd-video { width: 100%; height: auto; aspect-ratio: 694 / 852; }
-  .pd-intro { align-self: start; justify-self: start; padding: 0; width: 100%; }
+  .pd-intro { grid-column: 1; grid-row: 2; align-self: start; justify-self: center; width: var(--vid-w); padding: 0; }
   .pd-story { min-height: 0; place-items: start center; padding: 56px 16px 96px; }
   .pd-story--art { --art-o: .22; } /* phones: the drawing becomes a faint background so the text stays readable */
   .pd-read  { width: 100%; max-width: 34rem; }
