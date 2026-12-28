@@ -353,12 +353,43 @@ export default function HeroSection() {
         wake();
       }
     };
-
-    /* Mobile: lines draw by themselves and the page scrolls normally */
+     /* Mobile: lock the page until every line has joined */
     if (window.matchMedia("(max-width: 767px)").matches) {
+      const shouldPlay = atTop() && !reduceMotion;
+
       desired.current = STEP_COUNT;
+      pos.current = shouldPlay ? 0 : STEP_COUNT;
+      hold.current = shouldPlay ? DOT_TOTAL_TIME + 0.2 : 0;
       wake();
-      return () => cancelAnimationFrame(raf);
+
+      if (!shouldPlay) return () => cancelAnimationFrame(raf);
+
+      const root = document.documentElement;
+      const body = document.body;
+      const block = (e: TouchEvent) => {
+        if (e.cancelable) e.preventDefault();
+      };
+
+      root.style.overflow = "hidden";
+      body.style.overflow = "hidden";
+      window.addEventListener("touchmove", block, { passive: false, capture: true });
+
+      let check = 0;
+      const unlock = () => {
+        window.clearInterval(check);
+        root.style.overflow = "";
+        body.style.overflow = "";
+        window.removeEventListener("touchmove", block, { capture: true });
+      };
+
+      check = window.setInterval(() => {
+        if (isFinished()) unlock();
+      }, 100);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        unlock();
+      };
     }
 
     /* start: if the page opens already scrolled (refresh), show lines complete */
@@ -450,7 +481,7 @@ export default function HeroSection() {
       className="relative bg-white pt-[72px] sm:pt-[84px]"
     >
       <div className="sticky top-[72px] h-[calc(100svh-72px)] overflow-hidden sm:top-[84px] sm:h-[calc(100svh-84px)]">
-        <div className="relative h-full w-full [--art:min(92svh,90vw)] max-md:[--art:min(100vw,calc(100svh_-_200px))] max-md:[--base:max(88px,calc((100%_-_var(--art))/2))]">
+       <div className="relative h-full w-full [--art:min(92svh,90vw)] max-md:[--art:min(100vw,calc(100svh_-_200px))] max-md:[--base:max(88px,calc(50svh_-_var(--art)*0.4))]">
           {/* Heading */}
           <div
             className="absolute bottom-[calc(var(--art)*0.7405)] z-50 -translate-x-1/2 text-center max-md:bottom-[calc(var(--base)_+_var(--art)*0.7405)]"

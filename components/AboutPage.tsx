@@ -39,7 +39,7 @@ export default function AboutPage() {
             Me
           </h1>
           <div className="ab-photo">
-            <Image src="/about/profile.jpg" alt="Portrait of Nimi" fill priority sizes="(max-width: 820px) 100vw, 27vw" />
+            <Image src="/about/profile.jpg" alt="Portrait of Nimi" fill priority sizes="(max-width: 599px) 100vw, (max-width: 820px) 420px, 27vw" />
           </div>
           <h2 className="ab-big ab-hello">
             <span>Hello,</span>
@@ -53,7 +53,7 @@ export default function AboutPage() {
             Resume
           </a>
         </div>
-      <BackArrow href="/#explore" />
+        <BackArrow href="/#explore" />
       </section>
       <style>{CSS}</style>
     </main>
@@ -86,16 +86,26 @@ const CSS = `
 .ab-resume { right: calc(118 * var(--u)); top: calc(732 * var(--u)); font-size: calc(18.7 * var(--u)); line-height: calc(26 * var(--u)); color: #4568dc; text-decoration: underline; text-underline-offset: 3px; }
 .ab-resume:focus-visible { outline: 2px solid #4568dc; outline-offset: 4px; }
 
-/* phones: single column */
-@media (max-width: 820px) {
-  .ab-hero { height: auto; min-height: 0; display: block; overflow: visible; }
-  .ab-page { width: auto; height: auto; padding: 112px 24px 104px; display: grid; grid-template-columns: 1fr auto; row-gap: 24px; }
-  .ab-page > * { position: static; grid-column: 1 / -1; }
-  .ab-big { font-size: 36px; line-height: 48px; }
-  .ab-page > .ab-photo { position: relative; width: 100%; height: auto; aspect-ratio: 376 / 508; }
-  .ab-copy { font-size: 16px; line-height: 25px; }
-  .ab-copy p + p { margin-top: 20px; }
+/* phones, portrait tablets and landscape phones: single column */
+@media (max-width: 820px), (max-width: 1100px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) {
+  .ab-hero { height: auto; min-height: 100svh; display: block; overflow: visible; }
+  .ab-page { box-sizing: border-box; width: 100%; max-width: 568px; height: auto; margin: 0 auto;
+    padding: 104px max(24px, env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
+  .ab-page > * { position: static; }
+  .ab-big { font-size: clamp(32px, 9vw, 40px); line-height: 1.3; }
+   .ab-page > .ab-photo { position: relative; left: auto; top: auto; justify-self: center; width: min(100%, 420px, calc((100svh - 260px) * 376 / 508)); height: auto; aspect-ratio: 376 / 508; }
+  .ab-copy { font-size: 16px; line-height: 26px; }
+  .ab-copy p + p { margin-top: 16px; }
   .ab-copy span { display: inline; white-space: normal; }
-  .ab-page > .ab-resume { grid-column: 1; align-self: end; font-size: 16px; line-height: 44px; }
+  .ab-page > .ab-resume { justify-self: start; min-width: 44px; margin-top: -8px; font-size: 16px; line-height: 44px; }
+}
+
+/* landscape phones: photo beside the text */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  .ab-page { max-width: 1000px; padding-top: 80px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto auto auto 1fr; column-gap: 32px; row-gap: 24px; }
+  .ab-about { grid-column: 1 / -1; }
+  .ab-page > .ab-photo { grid-column: 1; grid-row: 2 / 5; align-self: start; width: 100%; }
+  .ab-hello, .ab-intro, .ab-page > .ab-resume { grid-column: 2; }
 }
 `;
