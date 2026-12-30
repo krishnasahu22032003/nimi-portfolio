@@ -51,6 +51,7 @@
  *      · keeps playing after an arrow click (the timer simply restarts). It only pauses for KEYBOARD focus,
  *        when scrolled off-screen, or when the browser tab is hidden. Swipe on touch.
  *      · reduced-motion: the photos still advance, but swap instantly instead of fading
+ *      · PHONES (≤820px): full-width photo, text lined up under it, client logo beside the details
  *  15. `project.badge` places the small circular client logo at the bottom-right, measured from her Canva page
  *  16. `project.noteGap` sets the space between the tags / meta block and the note (default 12px)
  *  17. `project.introPb` lifts the page-1 text block (share of the photo height, default 0.074)
@@ -918,6 +919,29 @@ const CSS = `
   .pd-read  { width: 100%; max-width: 34rem; }
     .pd-story--art .pd-read { opacity: .6; } /* phones: story text 40% transparent */
   .pd-badge { --badge: 72px; }
+}
+
+/* ---------- PHONES: project eight, page 1 (only the hero with the slideshow) ---------- */
+@media (max-width: 820px) {
+  .pd-hero:has(.pd-slides) {
+    padding: 88px 24px 32px; row-gap: 32px;
+    grid-template-columns: minmax(0, 480px); justify-content: center;
+  }
+  .pd-hero:has(.pd-slides) .pd-cover { width: 100%; }
+  /* full-width photo; its height adapts so the text fits on the same screen */
+  .pd-hero:has(.pd-slides) .pd-video {
+    aspect-ratio: auto; touch-action: pan-y;
+    height: clamp(260px, calc(100svh - 370px), min(calc((100vw - 48px) * 1.228), 590px));
+  }
+  .pd-hero:has(.pd-slides) .pd-intro { width: 100%; justify-self: stretch; }
+  .pd-hero:has(.pd-slides) .pd-title { text-wrap: balance; }
+  /* client logo: bottom-right, beside the details */
+  .pd-hero:has(.pd-slides) .pd-meta { padding-right: 80px; }
+  .pd-hero:has(.pd-slides) .pd-badge {
+    --badge: 64px; position: absolute; right: 0; bottom: 0; margin: 0;
+  }
+  /* arrows look the same, with a 44px tap area */
+  .pd-hero:has(.pd-slides) .pd-arrow::before { content: ""; position: absolute; inset: -6px; }
 }
 
 /* reduced motion: no fades or slides, but the slideshow still advances (photos swap instantly) */
