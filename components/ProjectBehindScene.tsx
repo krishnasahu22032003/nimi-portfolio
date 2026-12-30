@@ -12,6 +12,8 @@
  *   · body            16 px regular / 22, black, x 752, cap-top y 141 → box top 134, blank line = 22 between paragraphs
  *   · sketch          x 586, y 330, 861 × 574, opacity 0.6 (her "transparency: 60")
  *
+ * PHONES (≤ 820px), stacked: heading + text → video + caption (on beige) → sketch.
+ *
  * Font: inherited from ProjectDetail's <main> (Familjen Grotesk).
  * UNITS  1u = 1 Canva px, scaled to fit the screen (exact at 1440 × 900). The artboard sits on the BOTTOM edge,
  * same as the collage page.
@@ -174,20 +176,21 @@ export default function ProjectBehindScene({ data }: { data: BehindSceneData }) 
           .sw { height: auto; margin-top: ${Math.round(SECTION_GAP / 2)}px; overflow: visible; }
           .sw-stage { position: static; }
           .sw-panel { display: none; }
-          .sw-canvas { position: static; width: auto; height: auto; transform: none; overflow: visible; }
+          .sw-canvas { display: flex; flex-direction: column; position: static; width: auto; height: auto; transform: none; overflow: visible; }
           .sw-item { position: static; opacity: 1; transform: none; transition: none; }
 
-          .sw-left { display: block; background: ${BEIGE}; padding: 64px 16px 32px; }
+          .sw-left { display: block; background: ${BEIGE}; padding: 48px 16px 32px; }
           .sw-media { width: min(100%, 300px); height: auto; aspect-ratio: 9 / 16; margin: 0 auto 14px; }
           .sw-caption { width: min(100%, 300px); margin: 0 auto; font-size: 16px; line-height: 24px; white-space: normal; }
 
-          .sw-right { display: block; max-width: 34rem; margin-inline: auto; padding: 48px 16px 0; }
+          /* order -1 → the Construction text comes first, above the video */
+          .sw-right { display: block; order: -1; box-sizing: border-box; width: 100%; max-width: 34rem; margin-inline: auto; padding: 0 16px 48px; }
           .sw-head { font-size: 19px; line-height: 27px; margin-bottom: 16px; white-space: normal; }
           .sw-body { font-size: 15px; line-height: 24px; }
           .sw-body p { margin-bottom: 24px; }
           .sw-line { display: inline; white-space: normal; }
 
-                    .sw-sketch { position: relative; left: auto; top: auto; width: calc(100% - 32px); max-width: 34rem; height: auto; aspect-ratio: 3 / 2; margin: 16px auto 72px; opacity: var(--o, 1); }
+          .sw-sketch { position: relative; left: auto; top: auto; width: calc(100% - 32px); max-width: 34rem; height: auto; aspect-ratio: 3 / 2; margin: 32px auto 72px; opacity: var(--o, 1); }
         }
         @media (prefers-reduced-motion: reduce) {
           .sw-item { transition: none; opacity: var(--o, 1); transform: none; }

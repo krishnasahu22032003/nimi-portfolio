@@ -10,6 +10,7 @@ const font = Familjen_Grotesk({ subsets: ["latin"], weight: ["400", "600"], disp
 const EMAIL = "work.nimidesai@gmail.com";
 const PHONE = "+919909983363";
 const INSTAGRAM = "https://www.instagram.com/nimi.desaii?dmpr=MTEwb2QyYXdmeXVzNg%3D%3D&utm_source=qr";
+const LINKEDIN = "https://www.linkedin.com/in/nimidesai/?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3Byn6vvjaEQFK9KUqg%2BpbL6Q%3D%3D";
 
 /* ───── TUNING ───── */
 const START_DELAY = 1400; // ms the painting stays still before they lift off
@@ -151,6 +152,7 @@ export default function ContactPage() {
         <nav aria-label="Contact links">
           <a href={`mailto:${EMAIL}`}>Email</a>
           <a href={`tel:${PHONE}`}>Phone</a>
+          <a href={LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn</a>
           <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Instagram</a>
         </nav>
       </div>
@@ -199,11 +201,10 @@ const CSS = `
 .ct-original { transition: opacity .5s ease; }
 .is-flying .ct-original { opacity: 0; }
 
-/* links: size 12 = 16px, regular weight, left / centre / right under the painting */
-.ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(622 * var(--u)); top: calc(736 * var(--u)); display: grid; grid-template-columns: 1fr auto 1fr; z-index: 2; }
-.ct nav a { font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); font-weight: 400; color: #000; text-transform: uppercase; text-decoration: none; }
-.ct nav a:first-child { justify-self: start; }
-.ct nav a:nth-child(2) { justify-self: center; }
+/* links: size 12 = 16px, regular weight. Positions from her design, measured from the painting's left edge:
+   Email 0 · Phone 162 · LinkedIn 406 · Instagram ends at the painting's right edge */
+.ct nav { position: absolute; left: calc(409 * var(--u)); width: calc(622 * var(--u)); top: calc(736 * var(--u)); display: grid; grid-template-columns: calc(162 * var(--u)) calc(244 * var(--u)) 1fr auto; z-index: 2; }
+.ct nav a { justify-self: start; white-space: nowrap; font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); font-weight: 400; color: #000; text-transform: uppercase; text-decoration: none; }
 .ct nav a:last-child { justify-self: end; }
 .ct nav a:hover { opacity: .6; }
 .ct nav a:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
@@ -218,7 +219,8 @@ const CSS = `
   .ct h1 { font-size: 36px; line-height: 48px; margin-bottom: 16px; }
    .ct-lead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; margin-bottom: 8px; font-size: clamp(12px, 3.6vw, 15px); line-height: 1.45; }
   .ct-lead span { display: inline; white-space: normal; }
-  .ct nav { margin-top: -4px; }
-  .ct nav a { font-size: 16px; line-height: 44px; }
+  /* four links on one row, equal space between them */
+  .ct nav { margin-top: -4px; display: flex; justify-content: space-between; }
+  .ct nav a { font-size: clamp(13px, 4vw, 16px); line-height: 44px; }
 }
 `;

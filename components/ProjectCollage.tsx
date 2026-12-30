@@ -8,6 +8,8 @@
  *   · statement text (21 px, Familjen Grotesk, "Every / every / every" in white, key words semibold)
  *   · spec text (18.6 px) bottom centre
  *   · soft two-layer SHADOWS on the 4 chair photos (her note) — tune SHADOW_* below.
+ *   · PHONES (≤ 820px): the SAME artboard, scaled to the screen's width, so every image keeps its laptop
+ *     position. The two texts sit above and below it, because scaled with the artboard they'd be about 6px.
  *
  * Font: inherited from ProjectDetail's <main> (Familjen Grotesk).
  * UNITS  1u = 1 Canva px, scaled to fit the screen (exact at 1440 × 900). The artboard sits on the BOTTOM edge,
@@ -75,6 +77,23 @@ function Photo({ it, sizes, priority }: { it: CollageItem; sizes: string; priori
   );
 }
 
+/* every image at its artboard position — used by laptop AND phone, so the arrangement is identical */
+function Items({ data }: { data: CollageData }) {
+  return (
+    <>
+      {data.items.map((it, i) => (
+        <div
+          key={it.id}
+          className={`cl-item${it.shadow ? " cl-shadow" : ""}${it.clipRight ? " cl-clip" : ""}`}
+          style={cssVars({ "--x": it.x, "--y": it.y, "--w": it.w, "--h": it.h, "--o": it.opacity ?? 1, "--d": i })}
+        >
+          <Photo it={it} sizes={`${Math.ceil((it.w / 1440) * 100)}vw`} />
+        </div>
+      ))}
+    </>
+  );
+}
+
 export default function ProjectCollage({ data }: { data: CollageData }) {
   const isMobile = useIsMobile();
   const ref = useRef<HTMLElement>(null);
@@ -104,15 +123,7 @@ export default function ProjectCollage({ data }: { data: CollageData }) {
         <div className="cl-stage">
           <div className="cl-panel" aria-hidden="true" />
           <div className="cl-canvas">
-            {data.items.map((it, i) => (
-              <div
-                key={it.id}
-                className={`cl-item${it.shadow ? " cl-shadow" : ""}${it.clipRight ? " cl-clip" : ""}`}
-                style={cssVars({ "--x": it.x, "--y": it.y, "--w": it.w, "--h": it.h, "--o": it.opacity ?? 1, "--d": i })}
-              >
-                <Photo it={it} sizes={`${Math.ceil((it.w / 1440) * 100)}vw`} />
-              </div>
-            ))}
+            <Items data={data} />
 
             <div className="cl-text cl-statement" style={cssVars({ "--x": ST_X, "--y": ST_TOP })}>
               {data.statement.map((l, i) => <Line key={i} segs={l} />)}
@@ -160,17 +171,14 @@ export default function ProjectCollage({ data }: { data: CollageData }) {
         .cl-w { color: #fff; }
 
         /* ------------------------------ mobile ------------------------------ */
-        .cl-m { --u: 1px; }
-        .cl-m-beige { background: ${BEIGE}; padding: 64px 16px 0; overflow: hidden; }
-        .cl-m-top { position: relative; width: 78%; margin: 0 0 24px auto; filter: ${FILTER}; }
-        .cl-m-statement { font-size: 19px; line-height: 27px; margin: 0 0 40px; }
-        .cl-m-back { position: relative; width: 112%; margin-left: -6%; filter: ${FILTER}; margin-bottom: -6%; }
-        .cl-m-white { padding: 56px 16px 72px; display: grid; gap: 32px; background: #fff; }
-        .cl-m-sketch { position: relative; width: 78%; margin-inline: auto; opacity: .55; }
-        .cl-m-side { position: relative; width: 74%; margin-inline: auto; filter: ${FILTER}; }
-        .cl-m-bc { position: relative; width: 100%; filter: ${FILTER}; }
-        .cl-m-spec { font-size: 16px; line-height: 23px; }
-        .cl-m .cl-line { display: block; }
+        @media (max-width: 820px) { .cl { height: auto; } }
+        .cl-m { font-synthesis: none; }
+        .cl-m-statement { background: ${BEIGE}; padding: 88px 24px 24px; font-size: 16px; line-height: 24px; }
+        /* the whole laptop artboard, scaled to the screen's width */
+        .cl-m-art { --u: calc(100cqw / 1440); position: relative; aspect-ratio: 1440 / 900; overflow: hidden; }
+        .cl-m-art .cl-panel { width: calc(${PANEL_W} * var(--u)); }
+        .cl-m-spec { padding: 24px 24px 48px; font-size: 14px; line-height: 22px; }
+        .cl-m-spec .cl-line { white-space: pre-wrap; }
 
         @media (prefers-reduced-motion: reduce) {
           .cl-item, .cl-text { transition: none; opacity: 1; transform: none; }
@@ -181,25 +189,18 @@ export default function ProjectCollage({ data }: { data: CollageData }) {
   );
 }
 
-/* ≤ 820px: the artboard is far too small to read, so the same pieces are stacked.
-   Aspect ratios come from the data (w / h), so they can never drift from the images. */
+/* ≤ 820px: statement, then the artboard in miniature, then the spec text */
 function Mobile({ data }: { data: CollageData }) {
-  const by = (id: string) => data.items.find((i) => i.id === id) as CollageItem;
-  const ar = (it: CollageItem): CSSProperties => ({ aspectRatio: `${it.w} / ${it.h}` });
-  const top = by("top"), back = by("backrest"), sketch = by("sketch"), side = by("side"), bc = by("back");
   return (
     <div className="cl-m">
-      <div className="cl-m-beige">
-        <div className="cl-m-top" style={ar(top)}><Photo it={top} sizes="80vw" /></div>
-        <div className="cl-m-statement">{data.statement.map((l, i) => <Line key={i} segs={l} />)}</div>
-        <div className="cl-m-back" style={ar(back)}><Photo it={back} sizes="115vw" /></div>
+      <div className="cl-m-statement">{data.statement.map((l, i) => <Line key={i} segs={l} />)}</div>
+      <div className="cl-m-art">
+        <div className="cl-panel" aria-hidden="true" />
+        <div className="cl-canvas">
+          <Items data={data} />
+        </div>
       </div>
-      <div className="cl-m-white">
-        <div className="cl-m-sketch" style={ar(sketch)}><Photo it={sketch} sizes="80vw" /></div>
-        <div className="cl-m-side" style={ar(side)}><Photo it={side} sizes="75vw" /></div>
-        <div className="cl-m-bc" style={ar(bc)}><Photo it={bc} sizes="100vw" /></div>
-        <div className="cl-m-spec">{data.spec.map((l, i) => <span key={i} className="cl-line">{l}</span>)}</div>
-      </div>
+      <div className="cl-m-spec">{data.spec.map((l, i) => <span key={i} className="cl-line">{l}</span>)}</div>
     </div>
   );
 }
