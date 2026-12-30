@@ -41,6 +41,10 @@
  *     they never slide when the photo switches portrait ↔ landscape.
  *   - The active (black) dot is BIG — it fills the whole circle (same outline as the empty ones).
  *
+ * MOBILE (≤ 820px)
+ *   The arrows sit ON the photo, vertically centred, 8px in from its left / right edges.
+ *   The dots stay centred under the photo.
+ *
  * UNITS  1u = 1 Canva px, scaled to fit the screen (identical to the artboard at 1440 × 900).
  *        Fonts scale with it too, so her line breaks + justified widths never drift.
  *
@@ -584,11 +588,12 @@ function MobileSeries({ slides, name }: { slides: ConceptSlide[]; name: string }
         }}
       >
         <Frame slides={slides} idx={i} playing priority={false} />
+        {/* arrows sit on the photo, vertically centred */}
+        <Arrow dir="prev" interactive onClick={() => setI(mod(i - 1))} />
+        <Arrow dir="next" interactive onClick={() => setI(mod(i + 1))} />
       </div>
       <div className="pc-m-controls">
-        <Arrow dir="prev" interactive onClick={() => setI(mod(i - 1))} />
         <Dots count={n} active={i} interactive onPick={setI} label={name} />
-        <Arrow dir="next" interactive onClick={() => setI(mod(i + 1))} />
       </div>
       <div className="pc-m-cap" aria-live="polite">
         {cap?.paragraphs.map((lines: string[], pi: number) => (
@@ -761,8 +766,17 @@ const CSS = `
 .pc-m-frame .pc-frame { inset: auto; top: 50%; left: 50%; translate: -50% -50%; height: 100%; aspect-ratio: ${FRAME_W} / ${FRAME_H}; }
 .pc-m-frame.is-land .pc-frame { width: 100%; height: auto; aspect-ratio: 597 / 398; }
 
-.pc-m-controls { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.pc-m-controls .pc-arrow { position: static; margin: 0; width: 44px; height: 44px; opacity: 1; pointer-events: auto; }
+/* arrows on the photo. --edge = space between the screen column and the photo's side */
+.pc-m-frame { --edge: max(0px, calc(50% - min(64svh * ${FRAME_W} / ${FRAME_H}, 100vw - 48px, ${FRAME_W}px) / 2)); }
+.pc-m-frame.is-land { --edge: 0px; }
+.pc-m-frame .pc-arrow {
+  top: 50%; width: 44px; height: 44px; margin: -22px 0 0;
+  border: 1px solid rgba(255, 255, 255, .55); /* keeps the circle visible on dark photos */
+}
+.pc-m-frame .pc-arrow-prev { left: calc(var(--edge) + 8px); right: auto; }
+.pc-m-frame .pc-arrow-next { right: calc(var(--edge) + 8px); left: auto; }
+
+.pc-m-controls { display: flex; align-items: center; justify-content: center; }
 .pc-m-controls .pc-dots { position: static; opacity: 1; }
 .pc-m-controls .pc-dot { width: 28px; height: 44px; padding: 11px 3px; }
 .pc-m-cap { min-height: 112px; font-family: var(--serif); font-size: 16px; line-height: 26px; color: #000; text-align: left; hyphens: none; }

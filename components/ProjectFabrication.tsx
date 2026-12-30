@@ -16,6 +16,9 @@
  *             · page edge → "METAL FRAME"  =  last dot → page edge                (the row is centred on the page)
  *             The gap is calculated from the real width of the two names, so it stays exact in any font.
  *   ARROWS    ‹ › step to the previous / next stage (same as clicking the next dot). ← → keys work on the timeline too.
+ *             PHONES: the grey timeline line joins the dots in each group, as on laptop.
+ *             The arrows sit ABOVE the photos, so they don't move when stages differ in height,
+ *             and each tap brings the arrows + the new photos to the top of the screen.
  *   FRAMES    ONE frame size for every photo = the frame of the first photo (301 × 379 on the 1440 × 900 artboard).
  *             The photo is cropped to fill the frame (object-fit: cover).
  *   INTRO     The second intro line ("Click through the timeline to explore each stage.") has the hand-drawn orange
@@ -118,6 +121,9 @@ const ARROW_L = 44;
 const ARROW_R = 1396;
 const ARROW_Y = FRAME_Y + FRAME_H / 2;
 
+/** PHONES: space kept above the arrows after a tap, so the fixed header doesn't cover them (px) */
+const PHONE_HEADER_CLEARANCE = 88;
+
 const cssVars = (vars: Record<string, string | number>): CSSProperties => vars as unknown as CSSProperties;
 
 /** x of the first frame and the gap between frames, for a stage with `n` photos */
@@ -135,6 +141,7 @@ export default function ProjectFabrication({ data }: { data: FabricationData }) 
   const probeRef = useRef<HTMLSpanElement>(null);
   const metalRef = useRef<HTMLButtonElement>(null);
   const woodRef = useRef<HTMLButtonElement>(null);
+  const arrowsRef = useRef<HTMLDivElement>(null);
   const [labelW, setLabelW] = useState<GroupW>(GROUP_W);
   const [index, setIndex] = useState(0);
   const last = data.stages.length - 1;
@@ -178,6 +185,13 @@ export default function ProjectFabrication({ data }: { data: FabricationData }) 
 
   const go = (i: number) => setIndex(Math.min(last, Math.max(0, i)));
 
+  /* arrow taps. Phones only: keep the arrows at the top of the screen with the new photos under them */
+  const step = (i: number) => {
+    go(i);
+    if (!window.matchMedia("(max-width: 820px)").matches) return;
+    requestAnimationFrame(() => arrowsRef.current?.scrollIntoView({ block: "start", behavior: "instant" as ScrollBehavior }));
+  };
+
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
@@ -212,7 +226,7 @@ export default function ProjectFabrication({ data }: { data: FabricationData }) 
         >
           {title}
         </button>
-        <div className="fb-dots">
+        <div className="fb-dots" style={cssVars({ "--count": items.length })}>
           <span
             className="fb-line fb-abs"
             aria-hidden="true"
@@ -300,7 +314,7 @@ export default function ProjectFabrication({ data }: { data: FabricationData }) 
                               src={im.src}
                               alt={si === index ? im.alt : ""}
                               fill
-                             sizes="(max-width: 820px) 90vw, 24vw"
+                              sizes="(max-width: 820px) 90vw, 24vw"
                               quality={85}
                               draggable={false}
                               style={im.pos ? { objectPosition: im.pos } : undefined}
@@ -323,13 +337,13 @@ export default function ProjectFabrication({ data }: { data: FabricationData }) 
       </div>
 
       {/* arrows */}
-      <div className="fb-arrows">
+      <div ref={arrowsRef} className="fb-arrows">
         <button
           type="button"
           className="fb-arrow fb-abs"
           aria-label="Previous stage"
           disabled={index === 0}
-          onClick={() => go(index - 1)}
+          onClick={() => step(index - 1)}
           style={cssVars({ "--x": ARROW_L, "--y": ARROW_Y })}
         >
           <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
@@ -341,7 +355,7 @@ export default function ProjectFabrication({ data }: { data: FabricationData }) 
           className="fb-arrow fb-abs"
           aria-label="Next stage"
           disabled={index === last}
-          onClick={() => go(index + 1)}
+          onClick={() => step(index + 1)}
           style={cssVars({ "--x": ARROW_R, "--y": ARROW_Y })}
         >
           <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
@@ -535,11 +549,16 @@ const CSS = `
   .fb { scroll-snap-align: start; scroll-snap-stop: always; }
 }
 
-/* ---- phones: one column, the timeline above, the open stage below ---- */
+/* ---- phones: one column — timeline, arrows, then the open stage ---- */
 @media (max-width: 820px) {
-  .fb { height: auto; min-height: 100svh; padding: 56px 24px 72px; }
+  .fb {
+    display: flex; flex-direction: column;
+    height: auto; min-height: 100svh; padding: 56px 24px 72px;
+    scroll-snap-align: start; /* stops any page snapping from pulling the screen down to the video */
+  }
   .fb-abs { position: static; }
   .fb-probe { display: none; }
+  .fb-sr { position: absolute; }
   .fb-title { position: static; font-size: 18px; line-height: 24px; }
   .fb-intro { width: auto; max-width: 34rem; margin-top: 12px; font-size: 15px; line-height: 22px; }
   .fb-intro > span:first-child { text-align: left; text-align-last: auto; }
@@ -550,14 +569,23 @@ const CSS = `
   .fb-tg { display: block; margin-bottom: 16px; }
   .fb-gl { display: block; font-size: 14px; line-height: 24px; padding: 10px 0; }
   .fb-gl::before { display: none; }
-  .fb-dots { display: flex; margin-inline: -8px; }
-  .fb-line { display: none; }
+  .fb-dots { display: flex; margin-inline: -8px; position: relative; }
+  /* the grey line runs from the centre of the first dot to the centre of the last, behind the dots.
+     top = 8px dot padding + half of the 22px dot */
+  .fb-line {
+    position: absolute; top: 18.5px; height: 1px; width: auto;
+    left: calc(50% / var(--count)); right: calc(50% / var(--count));
+  }
   .fb-dot { flex: 1; min-width: 0; width: auto; height: auto; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .fb-dot::before { display: none; }
   .fb-dot-c { position: static; width: 21px; height: 22px; }
   .fb-dot-l { position: static; transform: none; font-size: 10px; line-height: 12px; text-align: center; }
 
-  .fb-stages { position: relative; inset: auto; margin-top: 24px; pointer-events: auto; }
+  /* arrows come before the photos, so a shorter or taller stage never moves them */
+  .fb-arrows { order: 1; display: flex; justify-content: center; gap: 32px; scroll-margin-top: ${PHONE_HEADER_CLEARANCE}px; }
+  .fb-arrow { transform: none; }
+
+  .fb-stages { order: 2; position: relative; inset: auto; margin-top: 16px; pointer-events: auto; }
   .fb-stage { position: static; display: none; }
   .fb-stage.is-on { display: block; }
   .fb-group { width: 100%; max-width: 34rem; margin: 0 auto 32px; }
@@ -565,9 +593,6 @@ const CSS = `
   .fb-frame { width: calc((100% - 12px) / 2); height: auto; aspect-ratio: ${FRAME_W} / ${FRAME_H}; }
   .fb-frame:only-child { width: min(100%, 360px); }
   .fb-cap { margin-top: 12px; font-size: 15px; line-height: 22px; }
-
-  .fb-arrows { display: flex; justify-content: center; gap: 32px; }
-  .fb-arrow { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

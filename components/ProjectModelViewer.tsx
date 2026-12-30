@@ -7,6 +7,8 @@
  *   LOOK     White page, the bench standing on a soft contact shadow. Oak seat, satin metal base.
  *   MOVE     Press and drag → orbit around it, like turning a real object. Scroll / pinch → zoom (limited).
  *            It turns slowly by itself until you touch it, then it is yours. Damped, so it glides.
+ *   PHONES   (≤ 820px) The camera distance is worked out from the bench's real size and the screen's shape,
+ *            so the whole bench is visible on opening and stays in frame while it turns.
  *   CLOSE    "CLOSE" (top right) · Esc. Focus returns to the "3D MODEL" text.
  *   GRID     The title and CLOSE sit on the same grid as the CONCEPT / FORM EXPLORATION titles.
  *
@@ -64,6 +66,10 @@ const START_DIR = new THREE.Vector3(0.95, 0.5, 1.25); // where the first view is
 const AUTO_ROTATE_SPEED = 0.9; //   slow turn until the first touch (0 = off)
 const ZOOM_MIN = 0.5; //            × the fitted distance
 const ZOOM_MAX = 1.5;
+
+/* PHONES only */
+const PHONE_QUERY = "(max-width: 820px)";
+const PHONE_SIDE_PAD = 16; //       px of white kept left and right of the bench (same as the title's margin)
 
 const HEADER_H = 96; // px — same as the other sections
 
@@ -146,6 +152,7 @@ export default function ProjectModelViewer({ src, label, alt, onClose }: Props) 
     let raf = 0;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const phone = window.matchMedia(PHONE_QUERY);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -209,28 +216,51 @@ export default function ProjectModelViewer({ src, label, alt, onClose }: Props) 
     controls.addEventListener("start", onStart);
     controls.addEventListener("end", onEnd);
 
+    /* bench height and the radius of the sphere around it (placeholders until the file has loaded) */
+    let benchH = 0.9;
+    let benchR = MODEL_SIZE * 0.55;
+
     /* fit the camera to the model */
-    const frame = (height: number) => {
-      const radius = Math.max(MODEL_SIZE / 2, height) * 1.05;
-      const dist = (radius / Math.sin((FOV * Math.PI) / 360)) * 0.78;
+    const frame = () => {
+      let dist: number;
+      let targetY: number;
+      if (phone.matches) {
+        /* the whole sphere must fit the narrower direction, so no angle of the turn can crop the bench */
+        const halfV = (FOV * Math.PI) / 360;
+        const usable = 1 - (2 * PHONE_SIDE_PAD) / Math.max(stage.clientWidth, 1);
+        const halfH = Math.atan(Math.tan(halfV) * camera.aspect * usable);
+        dist = benchR / Math.sin(Math.min(halfV, halfH));
+        targetY = benchH / 2; // bench sits in the middle of the screen
+      } else {
+        const radius = Math.max(MODEL_SIZE / 2, benchH) * 1.05;
+        dist = (radius / Math.sin((FOV * Math.PI) / 360)) * 0.78;
+        targetY = benchH * 0.42;
+      }
+      controls.target.set(0, targetY, 0);
       camera.position.copy(START_DIR.clone().normalize().multiplyScalar(dist));
-      controls.target.set(0, height * 0.42, 0);
+      if (phone.matches) camera.position.y += targetY;
       controls.minDistance = dist * ZOOM_MIN;
       controls.maxDistance = dist * ZOOM_MAX;
       controls.update();
     };
-    frame(0.9);
+    frame();
 
     /* size */
+    let lastW = 0;
+    let lastPhone = false;
     const resize = () => {
       const w = stage.clientWidth;
       const h = stage.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      /* narrow screens: widen the view so the bench never gets cropped at the sides */
-      camera.fov = camera.aspect < 1 ? FOV / Math.max(camera.aspect, 0.5) ** 0.6 : FOV;
+      /* small laptop / tablet windows: widen the view. Phones keep FOV and move the camera back instead. */
+      camera.fov = !phone.matches && camera.aspect < 1 ? FOV / Math.max(camera.aspect, 0.5) ** 0.6 : FOV;
       camera.updateProjectionMatrix();
+      /* refit only when the WIDTH changes, so the phone's toolbar sliding doesn't reset the user's view */
+      if (w !== lastW && (phone.matches || lastPhone)) frame();
+      lastW = w;
+      lastPhone = phone.matches;
     };
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
@@ -294,11 +324,14 @@ export default function ProjectModelViewer({ src, label, alt, onClose }: Props) 
         const size = box.getSize(new THREE.Vector3());
         const centre = box.getCenter(new THREE.Vector3());
         obj.position.set(-centre.x, -box.min.y, -centre.z);
-        pivot.scale.setScalar(MODEL_SIZE / Math.max(size.x, size.y, size.z));
+        const scale = MODEL_SIZE / Math.max(size.x, size.y, size.z);
+        pivot.scale.setScalar(scale);
         scene.add(pivot);
         model = pivot;
 
-        frame((size.y * MODEL_SIZE) / Math.max(size.x, size.y, size.z));
+        benchH = size.y * scale;
+        benchR = (size.length() * scale) / 2;
+        frame();
         setStatus("ready");
       },
       undefined,

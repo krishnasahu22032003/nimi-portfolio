@@ -59,6 +59,7 @@ const MAX_SHIFT = 3.2; // % of artwork width the rocker rolls sideways
 const STIFFNESS = 70; // spring: higher = snappier
 const DAMPING = 9; // spring: lower = more bounce
 const PIVOT = "55% 90%"; // rocker pivot (bottom centre of the runner)
+const SWIPE_HINT = "Swipe your finger left to right to move the seesaw"; // phones only
 
 type Id = "about" | "contact" | "projects";
 
@@ -152,6 +153,30 @@ export default function MoveAroundSection() {
   const [cue, setCue] = useState(false);
 
   const label = HOTSPOTS.find((h) => h.id === active)?.label ?? "Move around";
+
+  /* Real visible height. Some mobile browsers report 100svh taller than what is
+     actually on screen, which pushes the bottom of the section under the toolbar.
+     --app-h is only read by the phone layout. We keep the smallest height seen for
+     the current width, so the drawing doesn't resize while the toolbar moves. */
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    let width = 0;
+    let height = 0;
+    const fit = () => {
+      if ((window.visualViewport?.scale ?? 1) > 1.01) return; // ignore pinch zoom
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      height = w !== width ? h : Math.min(height, h);
+      width = w;
+      section.style.setProperty("--app-h", `${height}px`);
+    };
+
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
 
   /* Repeating cue, driven by ONE timer. It writes a single value (--cue, 0…1)
      on the section; the blink / glow reads it.
@@ -451,6 +476,31 @@ export default function MoveAroundSection() {
         </div>
       </div>
 
+      {/* Phone layout only: toolbox + tape on one floor line, swipe hint below */}
+      <div className="hs-dock pointer-events-none select-none">
+        <div className="hs-dock-tools">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={L.toolbox.src}
+            alt=""
+            width={L.toolbox.w}
+            height={L.toolbox.h}
+            draggable={false}
+            className="hs-dock-toolbox"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={L.tape.src}
+            alt=""
+            width={L.tape.w}
+            height={L.tape.h}
+            draggable={false}
+            className="hs-dock-tape"
+          />
+        </div>
+        <p className="hs-hint">{SWIPE_HINT}</p>
+      </div>
+
       {/* Custom cursor: arrow + plain label underneath. No box, no border. */}
       <div
         ref={cursorRef}
@@ -558,29 +608,59 @@ export default function MoveAroundSection() {
 
         /* ───── PHONE LAYOUT (portrait, below 768px) ───── */
         .hs-plants { display: contents; }
+        .hs-dock { display: none; }
 
         @media (max-width: 767px) and (orientation: portrait) {
           .hs-plants { display: block; position: absolute; inset: 0; pointer-events: none; transform: translateY(-64px); }
 
-          /* equal top and bottom space, so the girl is in the true centre */
-          .hs-section.hs-section { padding-bottom: var(--header); }
+          /* one screen tall: header, girl, tools, hint (top to bottom) */
+          .hs-section.hs-section {
+            --tool: clamp(72px, 22vw, 104px); /* toolbox width */
+            flex-direction: column;
+            justify-content: flex-start;
+            height: var(--app-h, 100svh);
+            min-height: var(--app-h, 100svh);
+            padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+          }
 
-          /* frame fits the girl and bench only, so she can be much larger */
+          /* frame fits the girl and bench only; auto margins centre her
+             between the header and the tools */
           .hs-frame {
-            --art: min(calc(96vw * 1200 / 1012), calc((100svh - 340px) * 1200 / 921), 920px) !important;
+            --art: min(calc(96vw * 1200 / 1012), calc((var(--app-h, 100svh) - var(--header) - var(--tool) * .86 - 112px) * 1200 / 921), 920px) !important;
             width: calc(var(--art) * 1012 / 1200) !important;
             height: calc(var(--art) * 921 / 1200) !important;
             transform: none !important;
+            flex-shrink: 0;
+            margin: auto 0;
           }
           .hs-art {
             left: calc(var(--art) * -183 / 1200) !important;
             top: calc(var(--art) * -279 / 1200) !important;
           }
 
-          /* toolbox bottom left, tape bottom right */
-          .hs-toolbox, .hs-tape { top: auto !important; height: auto !important; transform: none !important; }
-          .hs-toolbox { left: calc(var(--art) * 183 / 1200 + 12px) !important; bottom: -128px; width: 26vw !important; }
-          .hs-tape { left: auto !important; right: calc(var(--art) * 5 / 1200 + 12px); bottom: -106px; width: 32vw !important; }
+          /* the artwork-positioned copies are replaced by the dock */
+          .hs-toolbox, .hs-tape { display: none; }
+
+          .hs-dock { display: block; position: relative; width: 100%; flex-shrink: 0; }
+          .hs-dock-tools {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 0 24px;
+          }
+          .hs-dock-toolbox { width: var(--tool); height: auto; }
+          .hs-dock-tape { width: calc(var(--tool) * 1.35); height: auto; }
+
+          /* one line on every phone width */
+          .hs-hint {
+            margin: 20px 0 0;
+            padding: 0 16px;
+            text-align: center;
+            white-space: nowrap;
+            font-size: clamp(11px, 3.5vw, 15px);
+            line-height: 20px;
+            color: #555252;
+          }
         }
       `}</style>
     </section>

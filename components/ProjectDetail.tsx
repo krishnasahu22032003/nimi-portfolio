@@ -916,6 +916,7 @@ const CSS = `
   .pd-story { min-height: 0; place-items: start center; padding: 56px 16px 96px; }
   .pd-story--art { --art-o: .22; } /* phones: the drawing becomes a faint background so the text stays readable */
   .pd-read  { width: 100%; max-width: 34rem; }
+    .pd-story--art .pd-read { opacity: .6; } /* phones: story text 40% transparent */
   .pd-badge { --badge: 72px; }
 }
 

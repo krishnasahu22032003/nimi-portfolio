@@ -78,6 +78,7 @@ const EASE = 0.085; // slider smoothing (lower = floatier)
 const WHEEL_SPEED = 1.15;
 const PARALLAX = 1.12; // photo width relative to its frame (1 = no movement)
 const LABEL = "OPEN PROJECT";
+const SWIPE_HINT = "Swipe to rotate the carousel"; // phones only
 
 /* AUTO-DRIFT: the carousel glides right to left on its own */
 const AUTO_DRIFT = true;
@@ -532,6 +533,9 @@ export default function ProjectsSection() {
         })}
       </div>
 
+      {/* Phone layout only: swipe hint below the carousel */}
+      <p className="ps-hint">{SWIPE_HINT}</p>
+
       <style>{`
         .ps-frame:focus { outline: none; }
         .ps-frame:focus-visible { outline: 2px solid #000; outline-offset: -2px; }
@@ -611,7 +615,24 @@ export default function ProjectsSection() {
           .ps-flower, .ps-diamond, .ps-solid, .ps-big { transition-duration: .01s !important; transition-delay: 0s !important; }
           .ps-frame.is-in .ps-label-in, .ps-frame.is-out .ps-label-in { animation-duration: .01s !important; animation-delay: 0s !important; }
         }
+
+        /* ───── PHONE LAYOUT (portrait, below 768px) ───── */
+        .ps-hint { display: none; }
+
+        @media (max-width: 767px) and (orientation: portrait) {
+          .ps-hint {
+            display: block;
+            position: absolute; left: 0; right: 0;
+            bottom: calc(10.7% - 10px); /* line centre sits on the marked spot */
+            margin: 0; padding: 0 16px;
+            pointer-events: none; user-select: none; -webkit-user-select: none;
+            text-align: center; white-space: nowrap;
+            font-size: clamp(11px, 3.5vw, 15px);
+            line-height: 20px;
+            color: #555252;
+          }
+        }
       `}</style>
     </section>
-  );
+  )
 }
