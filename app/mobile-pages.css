@@ -91,4 +91,13 @@
     /* sits low, leaving room for the plants above */
     margin: auto 0 12px;
   }
+} ;
+
+/* seesaw section matches the visible screen, so the plants stay below the navbar */
+@media (max-width: 767px) and (orientation: portrait) {
+  section.hs-section.hs-section.hs-section {
+    height: 100dvh;
+    min-height: 100dvh;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
 }

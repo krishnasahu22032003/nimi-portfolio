@@ -551,6 +551,10 @@ const CSS = `
 
 /* ---- phones: one column — timeline, arrows, then the open stage ---- */
 @media (max-width: 820px) {
+  /* no page snapping on phones: this section is taller than the screen */
+  html:has(.fb), :has(.fb) {
+    scroll-snap-type: none !important;
+  }
   .fb {
     display: flex; flex-direction: column;
     height: auto; min-height: 100svh; padding: 56px 24px 72px;

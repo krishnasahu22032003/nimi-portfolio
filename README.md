@@ -14,7 +14,7 @@ pnpm dev
 bun dev
 ```
 
-
+<meta name="google-site-verification" content="eZ8-4AX5mvPdow8LqxbafcDYPlhegPdBJXWyjmjONrE" />
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
