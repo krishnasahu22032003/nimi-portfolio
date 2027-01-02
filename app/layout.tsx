@@ -28,7 +28,7 @@ const TITLE = "Nimi Desai | Industrial Designer";
 const DESCRIPTION =
   "Nimi Desai is an industrial designer exploring furniture, objects and experiences through curiosity, storytelling and playful interactions. Explore her design portfolio and selected projects.";
 /* paste ONLY the code from Google Search Console's "HTML tag" option, then redeploy */
-const GOOGLE_VERIFICATION = "";
+const GOOGLE_VERIFICATION = "eZ8-4AX5mvPdow8LqxbafcDYPlhegPdBJXWyjmjONrE";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
