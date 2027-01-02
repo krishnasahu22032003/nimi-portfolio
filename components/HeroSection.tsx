@@ -478,7 +478,7 @@ export default function HeroSection() {
     return (
     <section
       ref={sectionRef}
-      className="relative bg-white pt-[72px] sm:pt-[84px]"
+      className="m-page m-hero relative bg-white pt-[72px] sm:pt-[84px]"
     >
       <div className="sticky top-[72px] h-[calc(100svh-72px)] overflow-hidden sm:top-[84px] sm:h-[calc(100svh-84px)]">
        <div className="relative h-full w-full [--art:min(92svh,90vw)] max-md:[--art:min(100vw,calc(100svh_-_200px))] max-md:[--base:max(88px,calc(50svh_-_var(--art)*0.4))]">

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Header from "@/components/Header";
 import "./globals.css";
+import "./mobile-pages.css";
 
 const familjen = localFont({
   src: [

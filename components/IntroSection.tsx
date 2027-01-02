@@ -5,14 +5,10 @@ export default function IntroSection() {
        Top:    the hero leaves a screen-dependent space under its last caption line
                (--base − 54px in HeroSection), so that space is taken back before adding --gap.
        Bottom: 12px is added because the plants start that much higher (measured on the screenshot). */
-    <section
+   <section
       className="
+        m-page m-intro
         mt-40
-        max-md:[--gap:64px]
-        max-md:relative
-        max-md:z-10
-        max-md:mt-[calc(var(--gap)_-_max(88px,_50svh_-_min(100vw,_100svh_-_200px)*0.4)_+_54px)]
-        max-md:!pb-[calc(var(--gap)_+_12px)]
         bg-white
         px-5
         pb-16

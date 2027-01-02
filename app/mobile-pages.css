@@ -1,0 +1,94 @@
+/* =========================================================================
+   MOBILE ONLY: one section = one full screen.
+   Everything sits inside the media query, so laptop view cannot change.
+
+   100svh = screen height with the browser bars SHOWING (content fits here)
+   100lvh = screen height with the bars HIDDEN (section covers all of this)
+   Neither changes on scroll or refresh, so the sizes stay the same.
+   ========================================================================= */
+@media (max-width: 767px) and (orientation: portrait) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+
+  /* lets you still reach a footer, if the page has one */
+  footer {
+    scroll-snap-align: end;
+  }
+
+  .m-page.m-page,
+  section.hs-section.hs-section {
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100lvh;
+    min-height: 100vh;
+    min-height: 100lvh;
+    margin: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* ───── PAGE 1: hero ───── */
+  .m-hero.m-page > div {
+    position: relative;
+    top: 0;
+  }
+
+  /* ───── PAGE 2: intro card ───── */
+  .m-intro.m-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(72px + 12px) 20px
+      calc(100lvh - 100svh + 12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .m-intro.m-page > div {
+    padding: clamp(20px, 4svh, 40px) 28px;
+  }
+
+  .m-intro.m-page > div > p {
+    font-size: clamp(16px, 2.5svh, 20px);
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  .m-intro.m-page > div > div {
+    margin-top: clamp(24px, 8svh, 80px);
+  }
+
+  .m-intro.m-page h2 {
+    font-size: clamp(16px, 2.5svh, 20px);
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  .m-intro.m-page > div > div > p {
+    margin-top: 16px;
+    font-size: clamp(14px, 1.9svh, 15px);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* ───── PAGE 3: seesaw ───── */
+  section.hs-section.hs-section {
+    padding-bottom: calc(100lvh - 100svh + 16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* plants meet the navigation bar */
+  section.hs-section .hs-plants {
+    top: 0;
+    transform: none;
+  }
+
+  /* fixed size based on svh, so a refresh no longer changes it */
+  section.hs-section .hs-frame {
+    --art: min(
+      calc(96vw * 1200 / 1012),
+      calc((100svh - var(--header) - var(--tool) * 0.86 - 130px) * 1200 / 921),
+      920px
+    ) !important;
+    /* sits low, leaving room for the plants above */
+    margin: auto 0 12px;
+  }
+}
